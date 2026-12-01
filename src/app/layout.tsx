@@ -14,8 +14,8 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "翰欣科技　衡澄｜企業ESG永續應用系統",
-  description: "規範、計算、檢索、稽核。事務所拿財報、年報、內控和盤查，做成客戶看的 ESG 板。",
+  title: "HoESG企業永續儀表板",
+  description: "HoESG企業永續儀表板。依年度查看綜合、環境、社會、治理分數與財務指標。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
