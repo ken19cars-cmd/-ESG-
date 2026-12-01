@@ -14,9 +14,8 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "企業ESG永續應用系統",
-  description:
-    "把財務報告、公司年報、內控、永續報告書與盤查資料，轉成客戶可看的 ESG 儀表板。",
+  title: "HoESG企業永續儀表板",
+  description: "HoESG企業永續儀表板。依年度查看綜合、環境、社會、治理分數與財務指標。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
