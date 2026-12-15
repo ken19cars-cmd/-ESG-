@@ -8,13 +8,13 @@ import { clientMeta } from "@/lib/sample-client";
 
 const markerColor: Record<string, string> = {
   taipei: "#1d4e89",
-  suzhou: "#d4890b",
+  suzhou: "#8d4a6b",
   bacninh: "#2f7d4a",
   clark: "#3d6fd8",
-  rayong: "#c4652d",
+  rayong: "#5c6f8a",
 };
 
-const pillarColor = { e: "#1f4a3a", s: "#003399", g: "#8a6d00" };
+const pillarColor = { e: "#1f4a3a", s: "#003399", g: "#6b3a55" };
 
 const mapTitle = `${clientMeta.name}ESG永續地圖`;
 
@@ -123,7 +123,7 @@ function GroupStats({
           <h2 className="text-[15px] font-semibold text-[#2c3b4e]">集團統計</h2>
         </div>
         {onClose ? (
-          <button type="button" onClick={onClose} className="border border-[#cfc6b8] px-1.5 text-[12px] text-[#2c3b4e] hover:border-[#8a6d00]">
+          <button type="button" onClick={onClose} className="border border-[#cfc6b8] px-1.5 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]">
             關閉
           </button>
         ) : null}
@@ -171,12 +171,12 @@ function GroupStats({
                   aria-pressed={on}
                   onClick={() => onSelect(site.id)}
                   className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border px-2 py-1 text-left text-[12px] ${
-                    on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#e4dccf] bg-white text-[#1a2332] hover:border-[#8a6d00]"
+                    on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#e4dccf] bg-white text-[#1a2332] hover:border-[#2c3b4e]"
                   }`}
                 >
                   <span className="h-2 w-2 rounded-full" style={{ background: markerColor[site.id] }} />
                   <span className="truncate">{site.name}</span>
-                  <span className={`num ${on ? "text-[#ffe08a]" : "text-[#003399]"}`}>{site.scores.overall}</span>
+                  <span className={`num ${on ? "text-white" : "text-[#003399]"}`}>{site.scores.overall}</span>
                 </button>
                 <div className="mt-0.5 h-1 bg-[#e7e1d6]">
                   <div className="h-full" style={{ width: `${site.scores.overall}%`, background: markerColor[site.id] }} />
@@ -234,7 +234,7 @@ function PlantReadout({
             </p>
             <p className="text-[11px] text-[#6b6256]">綜合</p>
           </div>
-          <button type="button" onClick={onClose} className="border border-[#cfc6b8] px-1.5 text-[12px] text-[#2c3b4e] hover:border-[#8a6d00]" aria-label="關閉資料卡">
+          <button type="button" onClick={onClose} className="border border-[#cfc6b8] px-1.5 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]" aria-label="關閉資料卡">
             關閉
           </button>
         </div>
@@ -318,7 +318,7 @@ function DetailWindow({ site, play, onClose }: { site: FactorySite; play: boolea
               {site.name} 項目分數
             </h2>
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} className="border border-[#cfc6b8] bg-white px-2 py-1 text-[12px] text-[#2c3b4e] hover:border-[#8a6d00]">
+          <button ref={closeRef} type="button" onClick={onClose} className="border border-[#cfc6b8] bg-white px-2 py-1 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]">
             關閉
           </button>
         </div>
@@ -536,7 +536,7 @@ export function FactoryMap() {
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#1a2332] bg-[#2c3b4e] px-3 py-2 text-white">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="text-[15px] font-semibold tracking-wide">{mapTitle}</h1>
-          <span className="border border-[#ffe08a]/70 px-1.5 py-0.5 text-[12px] text-[#ffe08a]">示範</span>
+          <span className="border border-white/40 px-1.5 py-0.5 text-[12px] text-[#d9e2ec]">示範</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
           <p className="text-[#d9e2ec]">
@@ -544,7 +544,7 @@ export function FactoryMap() {
             <span className="mx-2 text-[#8ea0b5]">·</span>
             <span className="num">{factoryYear}</span>
           </p>
-          <Link href="/" className="text-[#ffe08a] underline">
+          <Link href="/" className="text-[#d9e2ec] underline">
             回首頁
           </Link>
         </div>
@@ -560,12 +560,12 @@ export function FactoryMap() {
               aria-pressed={on}
               onClick={() => chooseSite(site.id)}
               className={`border px-2 py-1 text-[12px] ${
-                on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#d9d3c7] bg-white text-[#1a2332] hover:border-[#8a6d00]"
+                on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#d9d3c7] bg-white text-[#1a2332] hover:border-[#2c3b4e]"
               }`}
             >
               <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: markerColor[site.id] }} />
               {site.name}
-              <span className={`num ml-1 ${on ? "text-[#ffe08a]" : "text-[#003399]"}`}>{site.scores.overall}</span>
+              <span className={`num ml-1 ${on ? "text-white" : "text-[#003399]"}`}>{site.scores.overall}</span>
             </button>
           );
         })}
@@ -587,7 +587,7 @@ export function FactoryMap() {
                 aria-pressed={on}
                 onClick={() => setBasemapId(item.id)}
                 className={`border px-2 py-1 text-[12px] ${
-                  on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#d9d3c7] bg-white text-[#1a2332] hover:border-[#8a6d00]"
+                  on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#d9d3c7] bg-white text-[#1a2332] hover:border-[#2c3b4e]"
                 }`}
               >
                 {item.name}
