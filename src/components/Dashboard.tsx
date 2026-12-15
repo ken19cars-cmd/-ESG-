@@ -246,6 +246,9 @@ export function Dashboard() {
               <span className="mx-2 opacity-50">·</span>
               {clientMeta.industry}
             </p>
+            <Link href="/map" className="underline">
+              廠區地圖
+            </Link>
             <Link href="/workbench" className="underline">
               計算系統
             </Link>
