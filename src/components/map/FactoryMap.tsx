@@ -244,7 +244,14 @@ function PlantReadout({
         <Meter label="社會" value={site.scores.s} color={pillarColor.s} play={play} />
         <Meter label="治理" value={site.scores.g} color={pillarColor.g} play={play} />
       </div>
-      <p className="mt-2 text-[11px] text-[#5a6d7e]">{site.staff}</p>
+      <ul className="mt-2 grid gap-0.5 text-[11px]">
+        {site.facts.slice(0, 3).map((fact) => (
+          <li key={fact.label} className="flex items-baseline justify-between gap-2">
+            <span className="text-[#5a6d7e]">{fact.label}</span>
+            <span className="text-[#1a2332]">{fact.value}</span>
+          </li>
+        ))}
+      </ul>
       <ul className="mt-1 grid gap-1">
         {site.metrics.map((metric) => (
           <li key={metric.label} className="flex items-baseline justify-between gap-2 text-[12px]">
@@ -306,7 +313,7 @@ function DetailWindow({ site, play, onClose }: { site: FactorySite; play: boolea
         role="dialog"
         aria-modal="true"
         aria-labelledby="plant-detail-title"
-        className="detail-in max-h-[86vh] w-full max-w-2xl overflow-y-auto border border-[#2c3b4e] bg-[#f3f6f9] p-4 text-[#1a2332] shadow-[0_18px_40px_rgba(44,59,78,0.28)]"
+        className="detail-in max-h-[86vh] w-full max-w-3xl overflow-y-auto border border-[#2c3b4e] bg-[#f3f6f9] p-4 text-[#1a2332] shadow-[0_18px_40px_rgba(44,59,78,0.28)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -322,7 +329,18 @@ function DetailWindow({ site, play, onClose }: { site: FactorySite; play: boolea
             關閉
           </button>
         </div>
-        <div className="mt-3 grid gap-4">
+        <div className="mt-3">
+          <h3 className="mb-2 text-[13px] font-semibold text-[#2c3b4e]">基本資料</h3>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+            {site.facts.map((fact) => (
+              <div key={fact.label} className="border border-[#d3dee8] bg-white px-2 py-1.5">
+                <dt className="text-[11px] text-[#5a6d7e]">{fact.label}</dt>
+                <dd className="text-[13px] text-[#1a2332]">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="mt-4 grid gap-4">
           {groups.map((group) => (
             <div key={group.key}>
               <h3 className="mb-2 text-[13px] font-semibold" style={{ color: pillarColor[group.key] }}>
@@ -653,7 +671,7 @@ function dotIcon(L: typeof import("leaflet"), id: string, active: boolean) {
 
 function placeCard(anchor: { x: number; y: number; w: number; h: number }) {
   const width = 300;
-  const height = 292;
+  const height = 340;
   const gap = 64;
   let left = anchor.x - gap - width;
   let lineX = left + width;
