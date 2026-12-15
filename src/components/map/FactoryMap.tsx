@@ -1,243 +1,253 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { asiaLands, mapFrame, project } from "@/lib/asia-land";
+import { useEffect, useRef, useState } from "react";
+import type { Map as LeafletMap, Marker } from "leaflet";
 import { factorySites, factoryYear, type FactorySite } from "@/lib/factory-sites";
 import { clientMeta } from "@/lib/sample-client";
 
-const pillarColor = { e: "#1f4a3a", s: "#003399", g: "#8a6d00" };
+const markerColor: Record<string, string> = {
+  taipei: "#3ec6e0",
+  suzhou: "#f0b429",
+  bacninh: "#5dbe86",
+  clark: "#6aa7ff",
+  rayong: "#e08a5a",
+};
+
+const pillarColor = { e: "#3ddc97", s: "#6aa7ff", g: "#e2b15a" };
 
 function Meter({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-2 text-[11px]">
+      <div className="flex items-baseline justify-between gap-2 text-[11px] text-[#c5d3df]">
         <span>{label}</span>
-        <span className="num text-[#003399]">{value}</span>
+        <span className="num text-[#dff6ff]">{value}</span>
       </div>
-      <div className="mt-0.5 h-1 bg-[#e6e6e6]">
+      <div className="mt-0.5 h-1 bg-[#2a3b4a]">
         <div className="h-full" style={{ width: `${value}%`, background: color }} />
       </div>
     </div>
   );
 }
 
-function PlantCard({ site, active, onSelect }: { site: FactorySite; active: boolean; onSelect: () => void }) {
-  const point = project(site.lat, site.lng);
-  const gap = 18;
-  const edgeX = site.anchor === "right" ? point.x + gap : point.x - gap;
+function PlantReadout({ site }: { site: FactorySite }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={active}
-      className={`absolute z-20 hidden w-[200px] text-left md:block ${active ? "z-30 w-[228px]" : ""} ${
-        site.anchor === "left" ? "-translate-x-full -translate-y-1/2" : "-translate-y-1/2"
-      }`}
-      style={{
-        left: `${((edgeX / mapFrame.width) * 100).toFixed(2)}%`,
-        top: `${((point.y / mapFrame.height) * 100).toFixed(2)}%`,
-      }}
-    >
-      <span
-        className={`block border bg-white/95 shadow-[0_8px_18px_rgba(26,42,58,0.16)] ${
-          active ? "border-[#2c3b4e] bg-[#fff8c4]" : "border-[#8aa0b4] hover:bg-[#e8f0f8]"
-        }`}
-      >
-        <span className="flex items-center justify-between gap-2 bg-[#2c3b4e] px-2 py-1 text-[12px] text-white">
-          <span className="font-medium">{site.name}</span>
-          <span className="border border-white/40 px-1 text-[10px]">{site.role}</span>
-        </span>
-        <span className="block px-2 py-1.5">
-          <span className="flex items-end justify-between gap-2">
-            <span className="min-w-0">
-              <span className="block text-[11px] leading-tight text-[#444]">{site.country}</span>
-              <span className="block text-[11px] leading-tight text-[#444]">{site.place}</span>
-              <span className="num block text-[26px] leading-none text-[#003399]">{site.scores.overall}</span>
-              <span className="text-[11px] text-[#444]">綜合</span>
-            </span>
-            <span className="grid min-w-[92px] gap-1">
-              <Meter label="環境" value={site.scores.e} color={pillarColor.e} />
-              <Meter label="社會" value={site.scores.s} color={pillarColor.s} />
-              <Meter label="治理" value={site.scores.g} color={pillarColor.g} />
-            </span>
-          </span>
-          {active ? (
-            <span className="mt-2 grid gap-1 border-t border-[#d5dee8] pt-1.5">
-              <span className="block text-[11px] text-[#444]">{site.staff}</span>
-              {site.metrics.map((metric) => (
-                <span key={metric.label} className="flex items-baseline justify-between gap-2 text-[12px]">
-                  <span className="text-[#333]">{metric.label}</span>
-                  <span className="num shrink-0 text-[#003399]">{metric.value}</span>
-                </span>
-              ))}
-            </span>
-          ) : null}
-        </span>
-      </span>
-    </button>
+    <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] text-[#8fb8c9]">{site.role}</p>
+          <p className="text-[15px] font-semibold text-white">{site.name}</p>
+          <p className="text-[12px] text-[#b7c7d4]">
+            {site.country} · {site.place}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="num text-[28px] leading-none text-[#7ee7f7]">{site.scores.overall}</p>
+          <p className="text-[11px] text-[#8fb8c9]">綜合</p>
+        </div>
+      </div>
+      <div className="mt-2 grid gap-1">
+        <Meter label="環境" value={site.scores.e} color={pillarColor.e} />
+        <Meter label="社會" value={site.scores.s} color={pillarColor.s} />
+        <Meter label="治理" value={site.scores.g} color={pillarColor.g} />
+      </div>
+      <p className="mt-2 text-[11px] text-[#8fb8c9]">{site.staff}</p>
+      <ul className="mt-1 grid gap-1">
+        {site.metrics.map((metric) => (
+          <li key={metric.label} className="flex items-baseline justify-between gap-2 text-[12px]">
+            <span className="text-[#d5e1ea]">{metric.label}</span>
+            <span className="num shrink-0 text-[#7ee7f7]">{metric.value}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
 export function FactoryMap() {
+  const mapNode = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<LeafletMap | null>(null);
+  const markersRef = useRef<Record<string, Marker>>({});
+  const leafletRef = useRef<typeof import("leaflet") | null>(null);
+  const selectedRef = useRef(factorySites[0].id);
   const [selectedId, setSelectedId] = useState(factorySites[0].id);
+  const [anchor, setAnchor] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const selected = factorySites.find((site) => site.id === selectedId) ?? factorySites[0];
-  const placed = useMemo(
-    () => factorySites.map((site) => ({ site, point: project(site.lat, site.lng) })),
-    [],
-  );
-  const hq = placed[0];
+  selectedRef.current = selectedId;
+
+  useEffect(() => {
+    let alive = true;
+    const node = mapNode.current;
+    if (!node) return;
+
+    (async () => {
+      const leaflet = await import("leaflet");
+      await import("leaflet/dist/leaflet.css");
+      if (!alive || mapRef.current) return;
+      const L = leaflet;
+      leafletRef.current = L;
+      const map = L.map(node, { zoomControl: true, attributionControl: true });
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 16,
+      }).addTo(map);
+      map.fitBounds(
+        L.latLngBounds(factorySites.map((site) => [site.lat, site.lng] as [number, number])),
+        { padding: [64, 64] },
+      );
+      for (const site of factorySites) {
+        const marker = L.marker([site.lat, site.lng], { icon: dotIcon(L, site.id, site.id === selectedRef.current) }).addTo(map);
+        marker.on("click", () => setSelectedId(site.id));
+        markersRef.current[site.id] = marker;
+      }
+      const sync = () => {
+        const current = factorySites.find((site) => site.id === selectedRef.current) ?? factorySites[0];
+        const point = map.latLngToContainerPoint([current.lat, current.lng]);
+        const size = map.getSize();
+        setAnchor({ x: point.x, y: point.y, w: size.x, h: size.y });
+      };
+      map.on("move zoom resize", sync);
+      map.whenReady(() => {
+        sync();
+        map.invalidateSize();
+      });
+      mapRef.current = map;
+    })();
+
+    return () => {
+      alive = false;
+      mapRef.current?.remove();
+      mapRef.current = null;
+      markersRef.current = {};
+      leafletRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    if (!L || !map) return;
+    for (const site of factorySites) {
+      markersRef.current[site.id]?.setIcon(dotIcon(L, site.id, site.id === selectedId));
+    }
+    const point = map.latLngToContainerPoint([selected.lat, selected.lng]);
+    const size = map.getSize();
+    setAnchor({ x: point.x, y: point.y, w: size.x, h: size.y });
+  }, [selectedId, selected.lat, selected.lng]);
+
+  const card = placeCard(anchor);
 
   return (
-    <div
-      className="flex h-screen min-h-0 w-full max-w-full flex-col overflow-hidden bg-[#c5d0dc] text-[13px] text-[#111]"
-      style={{ fontFamily: 'var(--font-sans), "Microsoft JhengHei", sans-serif' }}
-    >
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#8a8a8a] bg-[#2c3b4e] px-3 py-1.5 text-white">
+    <div className="factory-map flex h-screen min-h-0 w-full max-w-full flex-col overflow-hidden bg-[#12171c] text-[13px] text-[#d5e1ea]">
+      <style>{`
+        .factory-map .leaflet-container { background: #1a222b; font-family: inherit; }
+        .factory-map .leaflet-bar { border: 0; box-shadow: none; }
+        .factory-map .leaflet-bar a {
+          background: #1b2833;
+          color: #d5e4ef;
+          border: 1px solid #31485a;
+          width: 30px;
+          height: 30px;
+          line-height: 28px;
+        }
+        .factory-map .leaflet-bar a:hover { background: #243848; }
+        .factory-map .leaflet-control-attribution {
+          background: rgba(18, 23, 28, 0.72);
+          color: #8ea0ae;
+        }
+        .factory-map .leaflet-control-attribution a { color: #8fb8c9; }
+        .factory-dot { background: transparent; border: 0; }
+      `}</style>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-[#1e3c4c] bg-[#102833] px-3 py-2 text-white">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#7dcea0] shadow-[0_0_0_3px_rgba(125,206,160,0.25)]" aria-hidden />
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#3ec6e0] shadow-[0_0_8px_#3ec6e0]" aria-hidden />
           <h1 className="text-[15px] font-semibold tracking-wide">廠區 ESG 地圖儀表板</h1>
-          <span className="border border-white/40 px-1.5 py-0.5 text-[12px]">示範</span>
+          <span className="border border-[#3ec6e0]/50 px-1.5 py-0.5 text-[12px] text-[#9ee7f5]">示範</span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <p className="opacity-90">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
+          <p className="text-[#c5d7e2]">
             {clientMeta.name}
-            <span className="mx-2 opacity-50">·</span>
+            <span className="mx-2 text-[#5e7c8c]">·</span>
             總部台北
+            <span className="mx-2 text-[#5e7c8c]">·</span>
+            <span className="num text-[#7ee7f7]">{factoryYear}</span>
           </p>
-          <Link href="/" className="underline">
+          <Link href="/" className="text-[#9ee7f5] underline">
             回首頁
           </Link>
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-1 border-b border-[#b0b0b0] bg-[#d9e2ec] px-2 py-1.5">
-        <p className="mr-1 text-[12px] text-[#333]">
-          <span className="num text-[#003399]">{factoryYear}</span> 年 · 點廠區看儀表
-        </p>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="廠區">
-          {factorySites.map((site) => (
+      <div className="flex flex-wrap gap-1 border-b border-[#243644] bg-[#162029] px-2 py-1.5">
+        {factorySites.map((site) => {
+          const on = site.id === selected.id;
+          return (
             <button
               key={site.id}
               type="button"
-              aria-pressed={site.id === selected.id}
+              aria-pressed={on}
               onClick={() => setSelectedId(site.id)}
-              className={`border px-2 py-0.5 text-[12px] ${
-                site.id === selected.id
-                  ? "border-[#2c3b4e] bg-white font-semibold shadow-[inset_0_-2px_0_#2c3b4e]"
-                  : "border-[#b0b0b0] bg-[#cfd6dd] text-[#333] hover:bg-white"
+              className={`border px-2 py-1 text-[12px] ${
+                on ? "border-[#3ec6e0] bg-[#123844] text-white" : "border-[#314556] bg-[#1b2833] text-[#c5d3df] hover:border-[#3ec6e0]"
               }`}
             >
+              <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: markerColor[site.id] }} />
               {site.name}
-              <span className="num ml-1 text-[#003399]">{site.scores.overall}</span>
+              <span className="num ml-1 text-[#7ee7f7]">{site.scores.overall}</span>
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
 
-      <div className="grid min-h-0 flex-1 place-items-center overflow-hidden bg-[#b7cfe3] [container-type:size]">
-        <div
-          className="relative"
-          style={{
-            width: `min(100cqw, calc(100cqh * ${mapFrame.width} / ${mapFrame.height}))`,
-            height: `min(100cqh, calc(100cqw * ${mapFrame.height} / ${mapFrame.width}))`,
-          }}
-        >
-          <svg
-            viewBox={`0 0 ${mapFrame.width} ${mapFrame.height}`}
-            className="h-full w-full"
-            role="img"
-            aria-label="東亞與東南亞廠區地圖"
-          >
-            <rect width={mapFrame.width} height={mapFrame.height} fill="#b7cfe3" />
-            {[100, 110, 120, 130].map((lng) => {
-              const x = project(20, lng).x;
-              return <line key={lng} x1={x} x2={x} y1={0} y2={mapFrame.height} stroke="#c5d4e2" strokeWidth="1" />;
-            })}
-            {[10, 20, 30].map((lat) => {
-              const y = project(lat, 110).y;
-              return <line key={lat} x1={0} x2={mapFrame.width} y1={y} y2={y} stroke="#c5d4e2" strokeWidth="1" />;
-            })}
-            {asiaLands.map((land) => (
-              <path key={land.id} d={land.d} fill="#f7fbfe" stroke="#5d7690" strokeWidth="1.3" />
-            ))}
-            {placed.slice(1).map(({ site, point }) => (
-              <line
-                key={site.id}
-                x1={hq.point.x}
-                y1={hq.point.y}
-                x2={point.x}
-                y2={point.y}
-                stroke="#2c3b4e"
-                strokeOpacity="0.35"
-                strokeDasharray="4 4"
-                strokeWidth="1.2"
-              />
-            ))}
-            {placed.map(({ site, point }) => {
-              const edgeX = site.anchor === "right" ? point.x + 18 : point.x - 18;
-              const on = site.id === selected.id;
-              return (
-                <g key={site.id}>
-                  <line x1={point.x} y1={point.y} x2={edgeX} y2={point.y} stroke="#2c3b4e" strokeWidth={on ? 1.6 : 1} className="hidden md:block" />
-                  <circle cx={point.x} cy={point.y} r={on ? 7 : 5} fill={on ? "#ffe08a" : "#2c3b4e"} stroke="#1a2a3a" strokeWidth="1.4" />
-                  <circle cx={point.x} cy={point.y} r={on ? 12 : 9} fill="none" stroke="#2c3b4e" strokeOpacity="0.45" />
-                </g>
-              );
-            })}
+      <div className="relative min-h-0 flex-1">
+        <div ref={mapNode} className="absolute inset-0" />
+        {card && anchor ? (
+          <svg className="pointer-events-none absolute inset-0 z-[500] hidden md:block" aria-hidden>
+            <line x1={anchor.x} y1={anchor.y} x2={card.lineX} y2={card.lineY} stroke="#3ec6e0" strokeWidth="6" strokeOpacity="0.35" />
+            <line x1={anchor.x} y1={anchor.y} x2={card.lineX} y2={card.lineY} stroke="#3ec6e0" strokeWidth="2" />
           </svg>
-
-          {placed.map(({ site, point }) => (
-            <button
-              key={site.id}
-              type="button"
-              aria-label={site.name}
-              aria-pressed={site.id === selected.id}
-              onClick={() => setSelectedId(site.id)}
-              className="absolute z-10 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full"
-              style={{
-                left: `${((point.x / mapFrame.width) * 100).toFixed(2)}%`,
-                top: `${((point.y / mapFrame.height) * 100).toFixed(2)}%`,
-              }}
-            />
-          ))}
-
-          {factorySites.map((site) => (
-            <PlantCard key={site.id} site={site} active={site.id === selected.id} onSelect={() => setSelectedId(site.id)} />
-          ))}
-        </div>
+        ) : null}
+        {card ? (
+          <article
+            className="absolute z-[600] hidden w-[280px] border border-[#2f8fa8] bg-[#172430]/95 p-3 shadow-[0_10px_28px_rgba(0,0,0,0.35)] md:block"
+            style={{ left: card.left, top: card.top }}
+          >
+            <PlantReadout site={selected} />
+          </article>
+        ) : null}
       </div>
 
-      <section className="border-t border-[#8aa0b4] bg-white md:hidden">
-        <div className="flex items-center justify-between bg-[#2c3b4e] px-3 py-1 text-[12px] text-white">
-          <h2 className="font-medium">
-            {selected.name}
-            <span className="ml-2 border border-white/40 px-1">{selected.role}</span>
-          </h2>
-          <p>
-            {selected.country} · {selected.place}
-          </p>
-        </div>
-        <div className="grid grid-cols-[auto_1fr] gap-3 px-3 py-2">
-          <div>
-            <p className="num text-[28px] leading-none text-[#003399]">{selected.scores.overall}</p>
-            <p className="text-[11px] text-[#444]">綜合 · {selected.staff}</p>
-          </div>
-          <div className="grid gap-1">
-            <Meter label="環境" value={selected.scores.e} color={pillarColor.e} />
-            <Meter label="社會" value={selected.scores.s} color={pillarColor.s} />
-            <Meter label="治理" value={selected.scores.g} color={pillarColor.g} />
-          </div>
-        </div>
-        <ul className="grid grid-cols-3 gap-2 border-t border-[#e4e4e4] px-3 py-2">
-          {selected.metrics.map((metric) => (
-            <li key={metric.label}>
-              <p className="text-[11px] text-[#444]">{metric.label}</p>
-              <p className="num text-[14px] text-[#003399]">{metric.value}</p>
-            </li>
-          ))}
-        </ul>
+      <section className="border-t border-[#2f8fa8] bg-[#172430] px-3 py-2 md:hidden">
+        <PlantReadout site={selected} />
       </section>
     </div>
   );
+}
+
+function dotIcon(L: typeof import("leaflet"), id: string, active: boolean) {
+  const color = markerColor[id] ?? "#3ec6e0";
+  const size = active ? 18 : 12;
+  return L.divIcon({
+    className: "factory-dot",
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    html: `<span style="display:block;width:${size}px;height:${size}px;border-radius:999px;background:${color};border:2px solid #fff;box-shadow:0 0 0 ${active ? 6 : 3}px ${color}55,0 0 14px ${color}"></span>`,
+  });
+}
+
+function placeCard(anchor: { x: number; y: number; w: number; h: number } | null) {
+  if (!anchor) return null;
+  const width = 280;
+  const height = 230;
+  const gap = 64;
+  let left = anchor.x - gap - width;
+  let lineX = left + width;
+  if (left < 12) {
+    left = Math.min(anchor.x + gap, anchor.w - width - 12);
+    lineX = left;
+  }
+  let top = anchor.y - Math.round(height * 0.62);
+  top = Math.max(12, Math.min(top, Math.max(12, anchor.h - height - 12)));
+  const lineY = Math.max(top + 24, Math.min(anchor.y, top + height - 20));
+  return { left, top, lineX, lineY };
 }
