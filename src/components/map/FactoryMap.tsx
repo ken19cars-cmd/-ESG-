@@ -14,7 +14,7 @@ const markerColor: Record<string, string> = {
   rayong: "#5c6f8a",
 };
 
-const pillarColor = { e: "#1f4a3a", s: "#003399", g: "#6b3a55" };
+const pillarColor = { e: "#1f4a3a", s: "#003399", g: "#5a7084" };
 
 const mapTitle = `${clientMeta.name}ESG永續地圖`;
 
@@ -117,38 +117,38 @@ function GroupStats({
     <div className="flex h-full flex-col gap-3 overflow-y-auto p-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[11px] text-[#6b6256]">
+          <p className="text-[11px] text-[#5a6d7e]">
             {factoryYear} · 示範
           </p>
           <h2 className="text-[15px] font-semibold text-[#2c3b4e]">集團統計</h2>
         </div>
         {onClose ? (
-          <button type="button" onClick={onClose} className="border border-[#cfc6b8] px-1.5 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]">
+          <button type="button" onClick={onClose} className="border border-[#b7c6d4] px-1.5 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]">
             關閉
           </button>
         ) : null}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <div className="border border-[#e4dccf] bg-white px-2 py-1.5">
-          <p className="text-[11px] text-[#6b6256]">廠區</p>
+        <div className="border border-[#d3dee8] bg-white px-2 py-1.5">
+          <p className="text-[11px] text-[#5a6d7e]">廠區</p>
           <p className="num text-[22px] leading-none text-[#003399]">
             <CountNum value={factorySites.length} play={play} />
           </p>
         </div>
-        <div className="border border-[#e4dccf] bg-white px-2 py-1.5">
-          <p className="text-[11px] text-[#6b6256]">國家</p>
+        <div className="border border-[#d3dee8] bg-white px-2 py-1.5">
+          <p className="text-[11px] text-[#5a6d7e]">國家</p>
           <p className="num text-[22px] leading-none text-[#003399]">
             <CountNum value={countries} play={play} />
           </p>
         </div>
-        <div className="border border-[#e4dccf] bg-white px-2 py-1.5">
-          <p className="text-[11px] text-[#6b6256]">人員</p>
+        <div className="border border-[#d3dee8] bg-white px-2 py-1.5">
+          <p className="text-[11px] text-[#5a6d7e]">人員</p>
           <p className="num text-[22px] leading-none text-[#003399]">
             <CountNum value={staffTotal()} play={play} />
           </p>
         </div>
-        <div className="border border-[#e4dccf] bg-white px-2 py-1.5">
-          <p className="text-[11px] text-[#6b6256]">綜合均分</p>
+        <div className="border border-[#d3dee8] bg-white px-2 py-1.5">
+          <p className="text-[11px] text-[#5a6d7e]">綜合均分</p>
           <p className="num text-[22px] leading-none text-[#003399]">
             <CountNum value={averageScore("overall")} play={play} />
           </p>
@@ -160,7 +160,7 @@ function GroupStats({
         <Meter label="治理" value={averageScore("g")} color={pillarColor.g} play={play} />
       </div>
       <div>
-        <p className="mb-1 text-[11px] text-[#6b6256]">各廠綜合</p>
+        <p className="mb-1 text-[11px] text-[#5a6d7e]">各廠綜合</p>
         <ul className="grid gap-1">
           {ranked.map((site) => {
             const on = site.id === selectedId;
@@ -171,14 +171,14 @@ function GroupStats({
                   aria-pressed={on}
                   onClick={() => onSelect(site.id)}
                   className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border px-2 py-1 text-left text-[12px] ${
-                    on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#e4dccf] bg-white text-[#1a2332] hover:border-[#2c3b4e]"
+                    on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#d3dee8] bg-white text-[#1a2332] hover:border-[#2c3b4e]"
                   }`}
                 >
                   <span className="h-2 w-2 rounded-full" style={{ background: markerColor[site.id] }} />
                   <span className="truncate">{site.name}</span>
                   <span className={`num ${on ? "text-white" : "text-[#003399]"}`}>{site.scores.overall}</span>
                 </button>
-                <div className="mt-0.5 h-1 bg-[#e7e1d6]">
+                <div className="mt-0.5 h-1 bg-[#d5e1eb]">
                   <div className="h-full" style={{ width: `${site.scores.overall}%`, background: markerColor[site.id] }} />
                 </div>
               </li>
@@ -199,7 +199,7 @@ function Meter({ label, value, color, play }: { label: string; value: number; co
         <span>{label}</span>
         <span className="num text-[#1a2332]">{Math.round(shown)}</span>
       </div>
-      <div className="mt-0.5 h-1 bg-[#e7e1d6]">
+      <div className="mt-0.5 h-1 bg-[#d5e1eb]">
         <div className="h-full transition-[width] duration-150" style={{ width: `${width}%`, background: color }} />
       </div>
     </div>
@@ -221,7 +221,7 @@ function PlantReadout({
     <div>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] text-[#6b6256]">{site.role}</p>
+          <p className="text-[11px] text-[#5a6d7e]">{site.role}</p>
           <p className="text-[15px] font-semibold text-[#1a2332]">{site.name}</p>
           <p className="text-[12px] text-[#5c6b7a]">
             {site.country} · {site.place}
@@ -232,9 +232,9 @@ function PlantReadout({
             <p className="num text-[28px] leading-none text-[#003399]">
               <Tick value={String(site.scores.overall)} play={play} />
             </p>
-            <p className="text-[11px] text-[#6b6256]">綜合</p>
+            <p className="text-[11px] text-[#5a6d7e]">綜合</p>
           </div>
-          <button type="button" onClick={onClose} className="border border-[#cfc6b8] px-1.5 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]" aria-label="關閉資料卡">
+          <button type="button" onClick={onClose} className="border border-[#b7c6d4] px-1.5 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]" aria-label="關閉資料卡">
             關閉
           </button>
         </div>
@@ -244,7 +244,7 @@ function PlantReadout({
         <Meter label="社會" value={site.scores.s} color={pillarColor.s} play={play} />
         <Meter label="治理" value={site.scores.g} color={pillarColor.g} play={play} />
       </div>
-      <p className="mt-2 text-[11px] text-[#6b6256]">{site.staff}</p>
+      <p className="mt-2 text-[11px] text-[#5a6d7e]">{site.staff}</p>
       <ul className="mt-1 grid gap-1">
         {site.metrics.map((metric) => (
           <li key={metric.label} className="flex items-baseline justify-between gap-2 text-[12px]">
@@ -274,9 +274,9 @@ function ScoreRows({ items, play, color }: { items: ScoreItem[]; play: boolean; 
           <span className="text-right text-[13px] text-[#003399]">
             <Tick value={String(item.score)} play={play} />
           </span>
-          <span className="col-span-2 text-[11px] text-[#6b6256]">{item.note}</span>
+          <span className="col-span-2 text-[11px] text-[#5a6d7e]">{item.note}</span>
           <span />
-          <div className="col-span-3 h-1 bg-[#e7e1d6]">
+          <div className="col-span-3 h-1 bg-[#d5e1eb]">
             <ScoreBar score={item.score} play={play} color={color} />
           </div>
         </li>
@@ -306,19 +306,19 @@ function DetailWindow({ site, play, onClose }: { site: FactorySite; play: boolea
         role="dialog"
         aria-modal="true"
         aria-labelledby="plant-detail-title"
-        className="detail-in max-h-[86vh] w-full max-w-2xl overflow-y-auto border border-[#2c3b4e] bg-[#f7f4ec] p-4 text-[#1a2332] shadow-[0_18px_40px_rgba(44,59,78,0.28)]"
+        className="detail-in max-h-[86vh] w-full max-w-2xl overflow-y-auto border border-[#2c3b4e] bg-[#f3f6f9] p-4 text-[#1a2332] shadow-[0_18px_40px_rgba(44,59,78,0.28)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] text-[#6b6256]">
+            <p className="text-[11px] text-[#5a6d7e]">
               {site.role} · {factoryYear} · 示範讀數
             </p>
             <h2 id="plant-detail-title" className="text-[18px] font-semibold text-[#2c3b4e]">
               {site.name} 項目分數
             </h2>
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} className="border border-[#cfc6b8] bg-white px-2 py-1 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]">
+          <button ref={closeRef} type="button" onClick={onClose} className="border border-[#b7c6d4] bg-white px-2 py-1 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]">
             關閉
           </button>
         </div>
@@ -480,14 +480,14 @@ export function FactoryMap() {
   }
 
   return (
-    <div className={`factory-map flex h-screen min-h-0 w-full max-w-full flex-col overflow-hidden bg-[#ececec] text-[13px] text-[#1a2332] ${basemap.dark ? "basemap-dark" : ""}`}>
+    <div className={`factory-map flex h-screen min-h-0 w-full max-w-full flex-col overflow-hidden bg-[#e6eef4] text-[13px] text-[#1a2332] ${basemap.dark ? "basemap-dark" : ""}`}>
       <style>{`
-        .factory-map .leaflet-container { background: #e6e4df; font-family: inherit; }
+        .factory-map .leaflet-container { background: #d7e1ea; font-family: inherit; }
         .factory-map.basemap-dark .leaflet-container { background: #1a222b; }
         .factory-map .leaflet-bar { border: 0; box-shadow: none; }
         .factory-map .leaflet-bar a {
           background: #2c3b4e;
-          color: #f7f4ec;
+          color: #f3f6f9;
           border: 1px solid #1a2332;
           width: 30px;
           height: 30px;
@@ -550,7 +550,7 @@ export function FactoryMap() {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-1 border-b border-[#d9d3c7] bg-[#f7f4ec] px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-1 border-b border-[#c5d3df] bg-[#f3f6f9] px-2 py-1.5">
         {factorySites.map((site) => {
           const on = site.id === selectedId;
           return (
@@ -560,7 +560,7 @@ export function FactoryMap() {
               aria-pressed={on}
               onClick={() => chooseSite(site.id)}
               className={`border px-2 py-1 text-[12px] ${
-                on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#d9d3c7] bg-white text-[#1a2332] hover:border-[#2c3b4e]"
+                on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#c5d3df] bg-white text-[#1a2332] hover:border-[#2c3b4e]"
               }`}
             >
               <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: markerColor[site.id] }} />
@@ -577,7 +577,7 @@ export function FactoryMap() {
           >
             統計
           </button>
-          <span className="px-1 text-[11px] text-[#6b6256]">底圖</span>
+          <span className="px-1 text-[11px] text-[#5a6d7e]">底圖</span>
           {basemaps.map((item) => {
             const on = item.id === basemapId;
             return (
@@ -587,7 +587,7 @@ export function FactoryMap() {
                 aria-pressed={on}
                 onClick={() => setBasemapId(item.id)}
                 className={`border px-2 py-1 text-[12px] ${
-                  on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#d9d3c7] bg-white text-[#1a2332] hover:border-[#2c3b4e]"
+                  on ? "border-[#2c3b4e] bg-[#2c3b4e] text-white" : "border-[#c5d3df] bg-white text-[#1a2332] hover:border-[#2c3b4e]"
                 }`}
               >
                 {item.name}
@@ -609,7 +609,7 @@ export function FactoryMap() {
         {card && panel && panelSite ? (
           <article
             key={panel.id}
-            className={`absolute z-[600] hidden w-[300px] border border-[#2c3b4e] bg-[#f7f4ec]/95 p-3 shadow-[0_10px_28px_rgba(44,59,78,0.28)] md:block ${
+            className={`absolute z-[600] hidden w-[300px] border border-[#2c3b4e] bg-[#f3f6f9]/95 p-3 shadow-[0_10px_28px_rgba(44,59,78,0.28)] md:block ${
               panel.phase === "in" ? "card-in" : "card-out"
             }`}
             style={{ left: card.left, top: card.top }}
@@ -618,20 +618,20 @@ export function FactoryMap() {
           </article>
         ) : null}
       </div>
-      <aside className="hidden w-[280px] shrink-0 border-l border-[#d9d3c7] bg-[#f7f4ec] md:block">
+      <aside className="hidden w-[280px] shrink-0 border-l border-[#c5d3df] bg-[#f3f6f9] md:block">
         <GroupStats selectedId={selectedId} play onSelect={chooseSite} />
       </aside>
       </div>
       {statsOpen ? (
         <div className="fixed inset-0 z-[1200] bg-black/55 md:hidden" role="presentation" onClick={() => setStatsOpen(false)}>
-          <aside className="detail-in absolute inset-y-0 right-0 w-[min(100%,320px)] border-l border-[#2c3b4e] bg-[#f7f4ec]" onClick={(event) => event.stopPropagation()}>
+          <aside className="detail-in absolute inset-y-0 right-0 w-[min(100%,320px)] border-l border-[#2c3b4e] bg-[#f3f6f9]" onClick={(event) => event.stopPropagation()}>
             <GroupStats selectedId={selectedId} play={statsOpen} onSelect={chooseSite} onClose={() => setStatsOpen(false)} />
           </aside>
         </div>
       ) : null}
 
       {panel && panelSite ? (
-        <section className={`max-h-[46vh] overflow-y-auto border-t border-[#2c3b4e] bg-[#f7f4ec] px-3 py-2 md:hidden ${panel.phase === "in" ? "sheet-in" : "sheet-out"}`}>
+        <section className={`max-h-[46vh] overflow-y-auto border-t border-[#2c3b4e] bg-[#f3f6f9] px-3 py-2 md:hidden ${panel.phase === "in" ? "sheet-in" : "sheet-out"}`}>
           <PlantReadout site={panelSite} play={play} onClose={() => setSelectedId(null)} onOpenDetail={() => setDetailOpen(true)} />
         </section>
       ) : null}
