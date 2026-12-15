@@ -91,6 +91,123 @@ function CountNum({ value, play }: { value: number; play: boolean }) {
   return <span className="num">{Math.round(shown).toLocaleString("zh-TW")}</span>;
 }
 
+function Donut({
+  pct,
+  color,
+  play,
+  size,
+  digits,
+  label,
+  center,
+  restColor = "#c5d3df",
+}: {
+  pct: number;
+  color: string;
+  play: boolean;
+  size: number;
+  digits: number;
+  label: string;
+  center?: string;
+  restColor?: string;
+}) {
+  const shown = useCount(pct, play);
+  const stroke = size >= 84 ? 9 : size >= 64 ? 8 : 7;
+  const radius = (size - stroke) / 2;
+  const length = 2 * Math.PI * radius;
+  const clamped = Math.max(0, Math.min(100, shown));
+  const gap = clamped > 1.5 && clamped < 98.5 ? Math.min(3, length * 0.02) : 0;
+  const main = Math.max(0, (clamped / 100) * length - gap);
+  const rest = Math.max(0, ((100 - clamped) / 100) * length - gap);
+  const mid = size / 2;
+  const text = center ?? (digits ? shown.toFixed(digits) : String(Math.round(shown)));
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={label}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <g transform={`rotate(-90 ${mid} ${mid})`}>
+          <circle cx={mid} cy={mid} r={radius} fill="none" stroke={restColor} strokeWidth={stroke} strokeDasharray={`${rest} ${length}`} strokeDashoffset={-(main + gap)} />
+          <circle cx={mid} cy={mid} r={radius} fill="none" stroke={color} strokeWidth={stroke} strokeDasharray={`${main} ${length}`} />
+        </g>
+      </svg>
+      <span
+        className="num pointer-events-none absolute inset-0 flex items-center justify-center text-[#003399]"
+        style={{ fontSize: size >= 84 ? 16 : size >= 64 ? 13 : 11 }}
+      >
+        {text}
+      </span>
+    </div>
+  );
+}
+
+function PillarRings({
+  scores,
+  play,
+  size = 64,
+}: {
+  scores: { label: string; value: number; color: string }[];
+  play: boolean;
+  size?: number;
+}) {
+  return (
+    <div className={`grid gap-1 ${scores.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}>
+      {scores.map((item) => (
+        <div key={item.label} className="flex flex-col items-center">
+          <Donut pct={item.value} color={item.color} play={play} size={size} digits={0} label={`${item.label}分數 ${item.value}`} restColor="#d5e1eb" />
+          <p className="mt-0.5 text-[11px] text-[#5a6d7e]">{item.label}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function pillarScores(scores: FactorySite["scores"]) {
+  return [
+    { label: "環境", value: scores.e, color: pillarColor.e },
+    { label: "社會", value: scores.s, color: pillarColor.s },
+    { label: "治理", value: scores.g, color: pillarColor.g },
+  ];
+}
+
+function pairLabels(name: string) {
+  if (name.includes("女性")) return { main: "女性", rest: "男性" };
+  if (name.includes("本地")) return { main: "本地", rest: "其他" };
+  if (name.includes("再生")) return { main: "再生能源", rest: "其他電力" };
+  if (name.includes("回收")) return { main: "回收", rest: "未回收" };
+  if (name.includes("流動")) return { main: "離職", rest: "留任" };
+  if (name.includes("評鑑") || name.includes("覆蓋")) return { main: "已評鑑", rest: "未評鑑" };
+  if (name.includes("在地")) return { main: "在地", rest: "其他採購" };
+  if (name.includes("出席")) return { main: "出席", rest: "缺席" };
+  if (name.includes("獨立")) return { main: "獨立董事", rest: "其他董事" };
+  if (name.includes("訓練") || name.includes("完成")) return { main: "完成", rest: "未完成" };
+  return { main: "占比", rest: "其餘" };
+}
+
+function ringRead(item: ScoreItem) {
+  const ratio = /^(\d+)\s*\/\s*(\d+)/.exec(item.value.trim());
+  if (ratio) {
+    const part = Number(ratio[1]);
+    const whole = Number(ratio[2]);
+    const pair = pairLabels(item.name);
+    return {
+      pct: whole ? (part / whole) * 100 : 0,
+      digits: 0,
+      kind: "占比" as const,
+      ...pair,
+      center: `${part}/${whole}`,
+      restText: String(whole - part),
+    };
+  }
+  const share = /(\d+(?:\.\d+)?)%/.exec(item.value);
+  if (share) {
+    const digits = (share[1].split(".")[1] ?? "").length;
+    return { pct: Number(share[1]), digits, kind: "占比" as const, ...pairLabels(item.name), center: undefined, restText: undefined as string | undefined };
+  }
+  return { pct: item.score, digits: 0, kind: "分數" as const, main: "分數", rest: "", center: undefined, restText: undefined as string | undefined };
+}
+
+function formatShare(value: number, digits: number) {
+  return digits ? value.toFixed(digits) : String(Math.round(value));
+}
+
 function averageScore(key: "overall" | "e" | "s" | "g") {
   const total = factorySites.reduce((sum, site) => sum + site.scores[key], 0);
   return Math.round(total / factorySites.length);
@@ -154,11 +271,15 @@ function GroupStats({
           </p>
         </div>
       </div>
-      <div className="grid gap-1">
-        <Meter label="環境" value={averageScore("e")} color={pillarColor.e} play={play} />
-        <Meter label="社會" value={averageScore("s")} color={pillarColor.s} play={play} />
-        <Meter label="治理" value={averageScore("g")} color={pillarColor.g} play={play} />
-      </div>
+      <PillarRings
+        play={play}
+        size={72}
+        scores={[
+          { label: "環境", value: averageScore("e"), color: pillarColor.e },
+          { label: "社會", value: averageScore("s"), color: pillarColor.s },
+          { label: "治理", value: averageScore("g"), color: pillarColor.g },
+        ]}
+      />
       <div>
         <p className="mb-1 text-[11px] text-[#5a6d7e]">各廠綜合</p>
         <ul className="grid gap-1">
@@ -185,22 +306,6 @@ function GroupStats({
             );
           })}
         </ul>
-      </div>
-    </div>
-  );
-}
-
-function Meter({ label, value, color, play }: { label: string; value: number; color: string; play: boolean }) {
-  const shown = useCount(value, play);
-  const width = Math.max(0, Math.min(100, shown));
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-2 text-[11px] text-[#3e4a59]">
-        <span>{label}</span>
-        <span className="num text-[#1a2332]">{Math.round(shown)}</span>
-      </div>
-      <div className="mt-0.5 h-1 bg-[#d5e1eb]">
-        <div className="h-full transition-[width] duration-150" style={{ width: `${width}%`, background: color }} />
       </div>
     </div>
   );
@@ -239,10 +344,8 @@ function PlantReadout({
           </button>
         </div>
       </div>
-      <div className="mt-2 grid gap-1">
-        <Meter label="環境" value={site.scores.e} color={pillarColor.e} play={play} />
-        <Meter label="社會" value={site.scores.s} color={pillarColor.s} play={play} />
-        <Meter label="治理" value={site.scores.g} color={pillarColor.g} play={play} />
+      <div className="mt-2">
+        <PillarRings scores={pillarScores(site.scores)} play={play} size={62} />
       </div>
       <ul className="mt-2 grid gap-0.5 text-[11px]">
         {site.facts.slice(0, 3).map((fact) => (
@@ -271,30 +374,57 @@ function PlantReadout({
 
 function ScoreRows({ items, play, color }: { items: ScoreItem[]; play: boolean; color: string }) {
   return (
-    <ul className="grid gap-2">
-      {items.map((item) => (
-        <li key={item.name} className="grid grid-cols-[minmax(0,1fr)_auto_3.5rem] items-baseline gap-x-3 gap-y-1">
-          <span className="text-[13px] text-[#1a2332]">{item.name}</span>
-          <span className="text-right text-[12px] text-[#5c6b7a]">
-            <Tick value={item.value} play={play} />
-          </span>
-          <span className="text-right text-[13px] text-[#003399]">
-            <Tick value={String(item.score)} play={play} />
-          </span>
-          <span className="col-span-2 text-[11px] text-[#5a6d7e]">{item.note}</span>
-          <span />
-          <div className="col-span-3 h-1 bg-[#d5e1eb]">
-            <ScoreBar score={item.score} play={play} color={color} />
-          </div>
-        </li>
-      ))}
+    <ul className="grid gap-2 sm:grid-cols-2">
+      {items.map((item) => {
+        const read = ringRead(item);
+        const share = formatShare(read.pct, read.digits);
+        const complement = formatShare(Math.max(0, 100 - read.pct), read.digits);
+        return (
+          <li key={item.name} className="flex gap-3 border border-[#d3dee8] bg-white p-2.5">
+            <Donut
+              pct={read.pct}
+              color={color}
+              play={play}
+              size={76}
+              digits={read.digits}
+              center={read.center}
+              label={read.kind === "占比" ? `${item.name} ${read.main} ${share}%` : `${item.name}分數 ${item.score}`}
+              restColor={read.kind === "占比" ? "#c5d3df" : "#d5e1eb"}
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[13px] font-semibold leading-snug text-[#1a2332]">{item.name}</p>
+                {read.kind === "占比" ? (
+                  <p className="num shrink-0 text-[12px] text-[#003399]">
+                    分數 <Tick value={String(item.score)} play={play} />
+                  </p>
+                ) : null}
+              </div>
+              <p className="mt-0.5 text-[15px] text-[#1a2332]">
+                <Tick value={item.value} play={play} />
+              </p>
+              <p className="text-[11px] text-[#5a6d7e]">去年 {item.prior}</p>
+              <p className="text-[11px] text-[#5a6d7e]">{item.note}</p>
+              {read.kind === "占比" ? (
+                <p className="mt-1 flex flex-wrap gap-x-3 text-[11px] text-[#3e4a59]">
+                  <span>
+                    <i className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: color }} />
+                    {read.main} {read.center ?? `${share}%`}
+                  </span>
+                  <span>
+                    <i className="mr-1 inline-block h-2 w-2 rounded-full bg-[#c5d3df] align-middle" />
+                    {read.rest} {read.restText ?? `${complement}%`}
+                  </span>
+                </p>
+              ) : (
+                <p className="mt-1 text-[11px] text-[#5a6d7e]">圓環為分數，滿分 100</p>
+              )}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
-}
-
-function ScoreBar({ score, play, color }: { score: number; play: boolean; color: string }) {
-  const shown = useCount(score, play);
-  return <div className="h-full" style={{ width: `${Math.max(0, Math.min(100, shown))}%`, background: color }} />;
 }
 
 function DetailWindow({ site, play, onClose }: { site: FactorySite; play: boolean; onClose: () => void }) {
@@ -313,7 +443,7 @@ function DetailWindow({ site, play, onClose }: { site: FactorySite; play: boolea
         role="dialog"
         aria-modal="true"
         aria-labelledby="plant-detail-title"
-        className="detail-in max-h-[86vh] w-full max-w-3xl overflow-y-auto border border-[#2c3b4e] bg-[#f3f6f9] p-4 text-[#1a2332] shadow-[0_18px_40px_rgba(44,59,78,0.28)]"
+        className="detail-in max-h-[88vh] w-full max-w-5xl overflow-y-auto border border-[#2c3b4e] bg-[#f3f6f9] p-4 text-[#1a2332] shadow-[0_18px_40px_rgba(44,59,78,0.28)]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -328,6 +458,14 @@ function DetailWindow({ site, play, onClose }: { site: FactorySite; play: boolea
           <button ref={closeRef} type="button" onClick={onClose} className="border border-[#b7c6d4] bg-white px-2 py-1 text-[12px] text-[#2c3b4e] hover:border-[#2c3b4e]">
             關閉
           </button>
+        </div>
+        <div className="mt-3 border border-[#d3dee8] bg-white px-2 py-3">
+          <PillarRings
+            play={play}
+            size={84}
+            scores={[{ label: "綜合", value: site.scores.overall, color: "#2c3b4e" }, ...pillarScores(site.scores)]}
+          />
+          <p className="mt-2 text-center text-[11px] text-[#5a6d7e]">圓環為構面分數，滿分 100。項目裡的占比另以兩色圓環拆開。</p>
         </div>
         <div className="mt-3">
           <h3 className="mb-2 text-[13px] font-semibold text-[#2c3b4e]">基本資料</h3>
@@ -671,7 +809,7 @@ function dotIcon(L: typeof import("leaflet"), id: string, active: boolean) {
 
 function placeCard(anchor: { x: number; y: number; w: number; h: number }) {
   const width = 300;
-  const height = 340;
+  const height = 372;
   const gap = 64;
   let left = anchor.x - gap - width;
   let lineX = left + width;
