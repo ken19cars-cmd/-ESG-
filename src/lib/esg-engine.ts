@@ -1,126 +1,129 @@
 import { OFFICIAL_FACTOR_KEYS, officialValues } from "@/lib/official-factors";
 import { annexInputKeys, topicFlags, type IndustryId } from "@/lib/industry-rules";
 
+/** 未填或畫面顯示「-」時為 null；0 仍是使用者填入的有效數字。 */
+export type InputNumber = number | null;
+
 export type Inputs = {
   client: string;
   year: string;
   industry: IndustryId | "";
-  capitalBillion: number;
-  diningRevenuePct: number;
+  capitalBillion: InputNumber;
+  diningRevenuePct: InputNumber;
   moenvRegulated: boolean;
   esrsRequired: boolean;
   refrigerantCode: string;
-  revenueMillion: number;
-  rdExpense: number;
-  energyExpense: number;
-  electricityKwh: number;
-  renewableKwh: number;
-  dieselLiter: number;
-  gasolineLiter: number;
-  lngM3: number;
-  refrigerantKg: number;
-  steamGj: number;
-  efElectricity: number;
-  efDiesel: number;
-  efGasoline: number;
-  efLng: number;
-  gwpRefrigerant: number;
-  scope1Manual: number;
-  scope2Manual: number;
-  scope3: number;
+  revenueMillion: InputNumber;
+  rdExpense: InputNumber;
+  energyExpense: InputNumber;
+  electricityKwh: InputNumber;
+  renewableKwh: InputNumber;
+  dieselLiter: InputNumber;
+  gasolineLiter: InputNumber;
+  lngM3: InputNumber;
+  refrigerantKg: InputNumber;
+  steamGj: InputNumber;
+  efElectricity: InputNumber;
+  efDiesel: InputNumber;
+  efGasoline: InputNumber;
+  efLng: InputNumber;
+  gwpRefrigerant: InputNumber;
+  scope1Manual: InputNumber;
+  scope2Manual: InputNumber;
+  scope3: InputNumber;
   useActivityForGhg: boolean;
-  waterKt: number;
-  wastewaterKt: number;
-  wasteT: number;
-  wasteRecycledT: number;
-  wasteHazardT: number;
-  noxT: number;
-  soxT: number;
-  greenCapex: number;
-  totalCapex: number;
-  intensityTarget: number;
-  headcountEnd: number;
-  headcountAvg: number;
-  headcountFemale: number;
-  headcountDisabled: number;
-  newHires: number;
-  leavers: number;
-  contractors: number;
-  trainingHours: number;
-  trainingFemaleHours: number;
-  workHours: number;
-  disablingInjuries: number;
-  lostDays: number;
-  fatalities: number;
-  recordableInjuries: number;
-  parentalDue: number;
-  parentalReturn: number;
-  femaleManagers: number;
-  totalManagers: number;
-  unionCovered: number;
-  dueReview: number;
-  doneReview: number;
-  withEsgKpi: number;
-  humanRightsTrained: number;
-  supplierCount: number;
-  supplierScreened: number;
-  communitySpend: number;
-  boardSeats: number;
-  independentSeats: number;
-  boardMeetings: number;
-  boardAttend: number;
-  antiCorruptDue: number;
-  antiCorruptDone: number;
-  legalFines: number;
-  isoCert: number;
-  infoSecIncidents: number;
-  esgWeight: number;
-  businessTarget: number;
-  businessActual: number;
-  esgTargetScore: number;
-  esgActualScore: number;
-  bonusPool: number;
-  highestPay: number;
-  medianPay: number;
-  femalePay: number;
-  malePay: number;
-  trainingHoursTarget: number;
-  execFinPoints: number;
-  execEsgPoints: number;
-  execOtherPoints: number;
-  capexEnergySave: number;
-  capexRenewable: number;
-  capexPollution: number;
-  capexOtherGreen: number;
-  prevGhg12: number;
-  prevRevenueMillion: number;
-  eWasteTon: number;
-  eWasteRecyclePct: number;
-  antitrustLossWan: number;
-  mainProductOutput: number;
-  fuelGj: number;
-  coalFuelPct: number;
-  gasFuelPct: number;
-  renewableFuelPct: number;
-  selfGenGj: number;
-  refineriesDense: number;
-  foodSafetyAssessPct: number;
-  healthSafetyIncidents: number;
-  productRecallTimes: number;
-  productRecallTon: number;
-  responsibleSourcingPct: number;
-  certifiedPlantProductPct: number;
-  supplierAuditedCount: number;
-  traceableProductPct: number;
-  foodLabSpendThousand: number;
-  soldProductTon: number;
-  plantCount: number;
-  dataBreaches: number;
-  personalDataBreachPct: number;
-  customersAffected: number;
-  smeLoanCount: number;
-  smeLoanBalanceMillion: number;
-  financialEduPeople: number;
+  waterKt: InputNumber;
+  wastewaterKt: InputNumber;
+  wasteT: InputNumber;
+  wasteRecycledT: InputNumber;
+  wasteHazardT: InputNumber;
+  noxT: InputNumber;
+  soxT: InputNumber;
+  greenCapex: InputNumber;
+  totalCapex: InputNumber;
+  intensityTarget: InputNumber;
+  headcountEnd: InputNumber;
+  headcountAvg: InputNumber;
+  headcountFemale: InputNumber;
+  headcountDisabled: InputNumber;
+  newHires: InputNumber;
+  leavers: InputNumber;
+  contractors: InputNumber;
+  trainingHours: InputNumber;
+  trainingFemaleHours: InputNumber;
+  workHours: InputNumber;
+  disablingInjuries: InputNumber;
+  lostDays: InputNumber;
+  fatalities: InputNumber;
+  recordableInjuries: InputNumber;
+  parentalDue: InputNumber;
+  parentalReturn: InputNumber;
+  femaleManagers: InputNumber;
+  totalManagers: InputNumber;
+  unionCovered: InputNumber;
+  dueReview: InputNumber;
+  doneReview: InputNumber;
+  withEsgKpi: InputNumber;
+  humanRightsTrained: InputNumber;
+  supplierCount: InputNumber;
+  supplierScreened: InputNumber;
+  communitySpend: InputNumber;
+  boardSeats: InputNumber;
+  independentSeats: InputNumber;
+  boardMeetings: InputNumber;
+  boardAttend: InputNumber;
+  antiCorruptDue: InputNumber;
+  antiCorruptDone: InputNumber;
+  legalFines: InputNumber;
+  isoCert: InputNumber;
+  infoSecIncidents: InputNumber;
+  esgWeight: InputNumber;
+  businessTarget: InputNumber;
+  businessActual: InputNumber;
+  esgTargetScore: InputNumber;
+  esgActualScore: InputNumber;
+  bonusPool: InputNumber;
+  highestPay: InputNumber;
+  medianPay: InputNumber;
+  femalePay: InputNumber;
+  malePay: InputNumber;
+  trainingHoursTarget: InputNumber;
+  execFinPoints: InputNumber;
+  execEsgPoints: InputNumber;
+  execOtherPoints: InputNumber;
+  capexEnergySave: InputNumber;
+  capexRenewable: InputNumber;
+  capexPollution: InputNumber;
+  capexOtherGreen: InputNumber;
+  prevGhg12: InputNumber;
+  prevRevenueMillion: InputNumber;
+  eWasteTon: InputNumber;
+  eWasteRecyclePct: InputNumber;
+  antitrustLossWan: InputNumber;
+  mainProductOutput: InputNumber;
+  fuelGj: InputNumber;
+  coalFuelPct: InputNumber;
+  gasFuelPct: InputNumber;
+  renewableFuelPct: InputNumber;
+  selfGenGj: InputNumber;
+  refineriesDense: InputNumber;
+  foodSafetyAssessPct: InputNumber;
+  healthSafetyIncidents: InputNumber;
+  productRecallTimes: InputNumber;
+  productRecallTon: InputNumber;
+  responsibleSourcingPct: InputNumber;
+  certifiedPlantProductPct: InputNumber;
+  supplierAuditedCount: InputNumber;
+  traceableProductPct: InputNumber;
+  foodLabSpendThousand: InputNumber;
+  soldProductTon: InputNumber;
+  plantCount: InputNumber;
+  dataBreaches: InputNumber;
+  personalDataBreachPct: InputNumber;
+  customersAffected: InputNumber;
+  smeLoanCount: InputNumber;
+  smeLoanBalanceMillion: InputNumber;
+  financialEduPeople: InputNumber;
 };
 
 export const defaultInputs: Inputs = {
@@ -244,6 +247,46 @@ export const defaultInputs: Inputs = {
   smeLoanBalanceMillion: 0,
   financialEduPeople: 0,
 };
+
+const TRIAL_KEEP_KEYS = new Set<keyof Inputs>([
+  "industry",
+  "moenvRegulated",
+  "esrsRequired",
+  "useActivityForGhg",
+]);
+
+function blankTrialInputs(): Inputs {
+  const next: Inputs = { ...defaultInputs, client: "-", year: "-", refrigerantCode: "-" };
+  for (const key of Object.keys(next) as (keyof Inputs)[]) {
+    if (TRIAL_KEEP_KEYS.has(key)) continue;
+    const value = next[key];
+    if (typeof value === "number") next[key] = null as never;
+  }
+  return next;
+}
+
+/** 試用版初始值：可編輯欄為空，畫面顯示「-」。 */
+export const trialEmptyInputs: Inputs = blankTrialInputs();
+
+export function startingInputs(trial: boolean): Inputs {
+  return trial ? { ...trialEmptyInputs } : { ...defaultInputs };
+}
+
+export function isBlankValue(v: unknown) {
+  return v === null || v === undefined || v === "" || v === "-" || (typeof v === "number" && !Number.isFinite(v));
+}
+
+export function parseInputNumber(raw: string): InputNumber {
+  const v = raw.trim();
+  if (v === "" || v === "-") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function displayInputNumber(v: unknown, trial: boolean) {
+  if (isBlankValue(v)) return trial ? "-" : "";
+  return String(v);
+}
 
 export type FieldDef = {
   key: keyof Inputs;
@@ -440,8 +483,8 @@ const REQUIRED_KEYS = new Set<keyof Inputs>([
 function blank(i: Inputs, key: keyof Inputs) {
   if (!REQUIRED_KEYS.has(key)) return false;
   const v = i[key];
-  if (typeof v !== "number") return false;
-  return v === 0;
+  if (typeof v !== "number") return true;
+  return !Number.isFinite(v) || v === 0;
 }
 
 export function labelOf(key: keyof Inputs) {
@@ -475,12 +518,31 @@ export function missingOnRow(i: Inputs, key: keyof Inputs): string[] {
   return [`${labelOf(key)}尚未輸入`];
 }
 
+function enteredNumber(v: unknown) {
+  return typeof v === "number" && Number.isFinite(v);
+}
+
+function enteredText(v: unknown) {
+  const text = String(v ?? "").trim();
+  return text.length > 0 && text !== "-" && text !== "—";
+}
+
 export function derived(i: Inputs): Inputs {
   const out: Inputs = { ...i };
-  const execTotal = n(i.execFinPoints) + n(i.execEsgPoints) + n(i.execOtherPoints);
-  out.esgWeight = execTotal > 0 ? (n(i.execEsgPoints) / execTotal) * 100 : 0;
-  out.greenCapex = n(i.capexEnergySave) + n(i.capexRenewable) + n(i.capexPollution) + n(i.capexOtherGreen);
-  const o = officialValues(i.year, i.refrigerantCode);
+  const execParts = [i.execFinPoints, i.execEsgPoints, i.execOtherPoints];
+  if (execParts.some((v) => !enteredNumber(v))) {
+    out.esgWeight = null;
+  } else {
+    const execTotal = n(i.execFinPoints) + n(i.execEsgPoints) + n(i.execOtherPoints);
+    out.esgWeight = execTotal > 0 ? (n(i.execEsgPoints) / execTotal) * 100 : 0;
+  }
+  const capexParts = [i.capexEnergySave, i.capexRenewable, i.capexPollution, i.capexOtherGreen];
+  out.greenCapex = capexParts.every((v) => enteredNumber(v))
+    ? n(i.capexEnergySave) + n(i.capexRenewable) + n(i.capexPollution) + n(i.capexOtherGreen)
+    : null;
+  const year = enteredText(i.year) ? i.year : "";
+  const refrigerant = enteredText(i.refrigerantCode) ? i.refrigerantCode : "R-134a";
+  const o = officialValues(year, refrigerant);
   out.efElectricity = o.efElectricity;
   out.efDiesel = o.efDiesel;
   out.efGasoline = o.efGasoline;
@@ -495,7 +557,7 @@ export function preResults(i: Inputs) {
   const unit = (target: keyof Inputs) => fieldCatalog.find((f) => f.key === target)?.unit ?? "";
   return preRules.map((rule) => {
     const raw = d[rule.target];
-    const num = typeof raw === "number" ? raw : NaN;
+    const num = typeof raw === "number" && Number.isFinite(raw) ? raw : NaN;
     const emptyRatio = rule.combine === "ratio" && execTotal === 0;
     return {
       name: fieldCatalog.find((f) => f.key === rule.target)?.label ?? String(rule.target),
@@ -563,9 +625,11 @@ export const regulationCatalog = [
 ];
 
 function n(v: unknown) {
+  if (v == null || v === "" || v === "-" || v === "—") return NaN;
   const x = typeof v === "number" ? v : Number(v);
-  return Number.isFinite(x) ? x : 0;
+  return Number.isFinite(x) ? x : NaN;
 }
+
 export function fmt(v: number, d = 2) {
   if (!Number.isFinite(v)) return "—";
   return v.toLocaleString("zh-TW", { maximumFractionDigits: d, minimumFractionDigits: 0 });
@@ -804,22 +868,22 @@ export function compute(raw: Inputs) {
 
   const flags = topicFlags(i.industry, i.capitalBillion, i.diningRevenuePct);
   const checks: Check[] = [];
-  if (n(i.revenueMillion) <= 0) checks.push({ id: "rev0", level: "異常", title: "合併營收未輸入", detail: "密集度與占比無法計算。", basis: "金管會" });
-  if (n(i.greenCapex) > n(i.totalCapex) && n(i.totalCapex) >= 0) checks.push({ id: "capex", level: "異常", title: "氣候／環保資本支出大於購置總額", detail: `氣候／環保 ${fmt(n(i.greenCapex), 2)} 億，購置不動產廠房及設備 ${fmt(n(i.totalCapex), 2)} 億。前者是後者的一部分，不能更大。`, basis: "現金流量表勾稽" });
-  if (flags.waste && n(i.wasteRecycledT) > n(i.wasteT) && n(i.wasteT) > 0) checks.push({ id: "w1", level: "異常", title: "回收>產生", detail: "廢棄物勾稽失敗。", basis: "GRI 306" });
-  if (n(i.doneReview) > n(i.dueReview)) checks.push({ id: "r1", level: "異常", title: "已考核>應考核", detail: "404-3 分母錯誤。", basis: "GRI 404-3" });
-  if (n(i.headcountFemale) > n(i.headcountEnd)) checks.push({ id: "f1", level: "異常", title: "女性員工數大於結束日員工總數", detail: "人力結構勾稽失敗。", basis: "GRI 2-7" });
-  if (n(i.independentSeats) > n(i.boardSeats)) checks.push({ id: "b1", level: "異常", title: "獨董>席次", detail: "治理結構錯誤。", basis: "年報" });
-  if (n(i.headcountAvg) <= 0) checks.push({ id: "a1", level: "異常", title: "平均員工數未輸入", detail: "離職率／平均受訓時數無法算。", basis: "GRI 401" });
-  if (n(i.renewableKwh) > n(i.electricityKwh) && n(i.electricityKwh) > 0) checks.push({ id: "re", level: "異常", title: "再生電>總用電", detail: "能源結構錯誤。", basis: "GRI 302" });
-  if ((indPct || 0) < 33 && n(i.independentSeats) < 3) checks.push({ id: "indw", level: "注意", title: "獨董可能不足", detail: `獨董 ${fmt(indPct, 0)}%、${i.independentSeats} 席。`, basis: "公開發行實務" });
-  if (n(i.esgWeight) < 10) checks.push({ id: "w", level: "注意", title: "高階薪酬中永續權重偏低", detail: `目前 ${i.esgWeight}%。`, basis: "GRI 2-19" });
+  if (!Number.isFinite(n(i.revenueMillion)) || n(i.revenueMillion) <= 0) checks.push({ id: "rev0", level: "異常", title: "合併營收未輸入", detail: "密集度與占比無法計算。", basis: "金管會" });
+  if (Number.isFinite(n(i.greenCapex)) && Number.isFinite(n(i.totalCapex)) && n(i.greenCapex) > n(i.totalCapex) && n(i.totalCapex) >= 0) checks.push({ id: "capex", level: "異常", title: "氣候／環保資本支出大於購置總額", detail: `氣候／環保 ${fmt(n(i.greenCapex), 2)} 億，購置不動產廠房及設備 ${fmt(n(i.totalCapex), 2)} 億。前者是後者的一部分，不能更大。`, basis: "現金流量表勾稽" });
+  if (flags.waste && Number.isFinite(n(i.wasteRecycledT)) && Number.isFinite(n(i.wasteT)) && n(i.wasteRecycledT) > n(i.wasteT) && n(i.wasteT) > 0) checks.push({ id: "w1", level: "異常", title: "回收>產生", detail: "廢棄物勾稽失敗。", basis: "GRI 306" });
+  if (Number.isFinite(n(i.doneReview)) && Number.isFinite(n(i.dueReview)) && n(i.doneReview) > n(i.dueReview)) checks.push({ id: "r1", level: "異常", title: "已考核>應考核", detail: "404-3 分母錯誤。", basis: "GRI 404-3" });
+  if (Number.isFinite(n(i.headcountFemale)) && Number.isFinite(n(i.headcountEnd)) && n(i.headcountFemale) > n(i.headcountEnd)) checks.push({ id: "f1", level: "異常", title: "女性員工數大於結束日員工總數", detail: "人力結構勾稽失敗。", basis: "GRI 2-7" });
+  if (Number.isFinite(n(i.independentSeats)) && Number.isFinite(n(i.boardSeats)) && n(i.independentSeats) > n(i.boardSeats)) checks.push({ id: "b1", level: "異常", title: "獨董>席次", detail: "治理結構錯誤。", basis: "年報" });
+  if (!Number.isFinite(n(i.headcountAvg)) || n(i.headcountAvg) <= 0) checks.push({ id: "a1", level: "異常", title: "平均員工數未輸入", detail: "離職率／平均受訓時數無法算。", basis: "GRI 401" });
+  if (Number.isFinite(n(i.renewableKwh)) && Number.isFinite(n(i.electricityKwh)) && n(i.renewableKwh) > n(i.electricityKwh) && n(i.electricityKwh) > 0) checks.push({ id: "re", level: "異常", title: "再生電>總用電", detail: "能源結構錯誤。", basis: "GRI 302" });
+  if (Number.isFinite(indPct) && Number.isFinite(n(i.independentSeats)) && (indPct || 0) < 33 && n(i.independentSeats) < 3) checks.push({ id: "indw", level: "注意", title: "獨董可能不足", detail: `獨董 ${fmt(indPct, 0)}%、${i.independentSeats} 席。`, basis: "公開發行實務" });
+  if (Number.isFinite(n(i.esgWeight)) && n(i.esgWeight) < 10) checks.push({ id: "w", level: "注意", title: "高階薪酬中永續權重偏低", detail: `目前 ${i.esgWeight}%。`, basis: "GRI 2-19" });
   if (!intensityHit && Number.isFinite(intensity)) checks.push({ id: "intw", level: "注意", title: "密集度未達目標", detail: `實際 ${fmt(intensity, 4)}。`, basis: "氣候目標" });
-  if (n(i.fatalities) > 0) checks.push({ id: "fat", level: "異常", title: "有職災死亡", detail: "必須在報告書重大事件揭露。", basis: "GRI 403-9" });
-  if (prevGhg12 === 0 && prevRev === 0) {
+  if (Number.isFinite(n(i.fatalities)) && n(i.fatalities) > 0) checks.push({ id: "fat", level: "異常", title: "有職災死亡", detail: "必須在報告書重大事件揭露。", basis: "GRI 403-9" });
+  if ((!Number.isFinite(prevGhg12) || prevGhg12 === 0) && (!Number.isFinite(prevRev) || prevRev === 0)) {
     checks.push({ id: "yoy", level: "注意", title: "未填上年排放／營收", detail: "金管會作業辦法要最近兩年排放量與密集度。沒有上年就只出當年圖。", basis: "金管會作業辦法" });
   }
-  if (flags.annex && i.industry === "steel" && n(i.coalFuelPct) + n(i.gasFuelPct) + n(i.renewableFuelPct) > 100.05) {
+  if (flags.annex && i.industry === "steel" && Number.isFinite(n(i.coalFuelPct)) && Number.isFinite(n(i.gasFuelPct)) && Number.isFinite(n(i.renewableFuelPct)) && n(i.coalFuelPct) + n(i.gasFuelPct) + n(i.renewableFuelPct) > 100.05) {
     checks.push({ id: "fuel", level: "異常", title: "鋼鐵燃料占比合計超過100%", detail: "煤炭、天然氣、再生燃料百分比應為燃料結構，合計不可超過100%。", basis: "作業辦法附表一之六" });
   }
   if (checks.length === 0) checks.push({ id: "ok", level: "通過", title: "勾稽未發現異常", detail: "可進入覆核；係數仍應對當期公告。", basis: "底稿" });

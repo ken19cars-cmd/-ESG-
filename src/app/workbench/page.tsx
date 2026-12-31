@@ -20,6 +20,7 @@ async function WorkbenchGate() {
         company: member.company,
         paid: resolvePermissions(member).calcResults,
         role: member.role,
+        plan: member.plan,
         displayName: member.displayName || "",
         companyQuota: memberQuota(member),
         planLabel: planLabel(member.plan, member.role),
