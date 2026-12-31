@@ -50,6 +50,8 @@ export function readSessionToken(token: string | undefined | null): Session | nu
 }
 
 export async function currentSession() {
+  const { ensureMembersReady } = await import("@/lib/members");
+  await ensureMembersReady();
   const jar = await cookies();
   return readSessionToken(jar.get(COOKIE)?.value);
 }

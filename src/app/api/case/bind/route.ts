@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     return Response.json({ error: "請先填入公司名稱、選擇產業、輸入資本額（大於 0）。" }, { status: 400 });
   }
   try {
-    const bound = setBoundCase(member.username, {
+    const bound = await setBoundCase(member.username, {
       client,
       industry,
       capitalBillion,

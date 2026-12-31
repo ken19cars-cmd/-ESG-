@@ -99,7 +99,7 @@ async function memberProperties(member: Member) {
     開通數量: { number: memberQuota(member) },
     已使用: { number: clients.length },
     受評公司: richText(clients.join("、")),
-    方案: { select: { name: member.plan === "paid" ? "付費" : "免費" } },
+    方案: { select: { name: member.plan === "paid" ? "正式會員" : "試用版" } },
     到期日: member.paidUntil ? { date: { start: member.paidUntil } } : { date: null },
   };
 }
@@ -138,6 +138,8 @@ export async function connectNotion(token: string, parentOrDatabase: string) {
           方案: {
             select: {
               options: [
+                { name: "試用版", color: "gray" },
+                { name: "正式會員", color: "green" },
                 { name: "免費", color: "gray" },
                 { name: "付費", color: "green" },
               ],
@@ -168,12 +170,13 @@ async function findPageId(config: NotionConfig, username: string) {
   return results[0]?.id || "";
 }
 
-export async function upsertMemberToNotion(member: Member) {
+export async function upsertMemberToNotion(member: Member, previousUsername?: string) {
   const config = getNotionConfig();
   if (!config?.databaseId) return { skipped: true as const };
   if (member.role === "admin") return { skipped: true as const };
   const properties = await memberProperties(member);
-  const pageId = await findPageId(config, member.username);
+  const pageId =
+    (previousUsername ? await findPageId(config, previousUsername) : "") || (await findPageId(config, member.username));
   if (pageId) {
     await notion(config, "PATCH", `https://api.notion.com/v1/pages/${pageId}`, { properties });
     return { pageId };
@@ -197,7 +200,7 @@ export async function syncAllMembersToNotion() {
 }
 
 function notionPlan(name: string): "free" | "paid" {
-  return name.includes("付費") ? "paid" : "free";
+  return name.includes("正式") || name.includes("付費") ? "paid" : "free";
 }
 
 export async function importMembersFromNotion() {
@@ -234,7 +237,7 @@ export async function importMembersFromNotion() {
         if (paidUntil) existing.paidUntil = paidUntil;
         if (password.length >= 8 && password !== getIssuedPassword(username)) {
           existing.passwordHash = hashPassword(password);
-          setIssuedPassword(username, password);
+          await setIssuedPassword(username, password);
         }
       } else if (password.length >= 8) {
         members.push({
@@ -248,7 +251,7 @@ export async function importMembersFromNotion() {
           displayName,
           companyQuota: quota || 1,
         });
-        setIssuedPassword(username, password);
+        await setIssuedPassword(username, password);
       } else {
         continue;
       }
@@ -257,7 +260,7 @@ export async function importMembersFromNotion() {
     cursor = data.has_more ? String(data.next_cursor || "") : undefined;
   } while (cursor);
   try {
-    saveMembers(members);
+    await saveMembers(members);
   } catch {
     /* 環境無法回寫時，僅本次行程有效 */
   }

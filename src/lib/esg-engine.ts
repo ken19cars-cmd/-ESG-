@@ -514,6 +514,8 @@ export type Metric = {
   raw: number;
   unit: string;
   formula: string;
+  /** 公式代入實際數字後的算式，供右側運算欄對照。 */
+  worked?: string;
   basis: string;
   compute: true;
   flag?: "ok" | "warn" | "fail";
@@ -640,58 +642,164 @@ export function compute(raw: Inputs) {
   const ghgYoy = prevGhg12 === 0 ? NaN : ((ghg12 - prevGhg12) / prevGhg12) * 100;
   const intYoy = !Number.isFinite(prevIntensity) || prevIntensity === 0 || !Number.isFinite(intensity) ? NaN : ((intensity - prevIntensity) / prevIntensity) * 100;
 
+  const q = (v: number, d = 2) => fmt(v, d);
+  const pct = (a: number, b: number) => `${q(a)} ÷ ${q(b)} × 100`;
+  const perM = (a: number, b: number) => `${q(a)} × 1,000,000 ÷ ${q(b)}`;
   const metrics: Metric[] = [
-    M("s1", "E 環境", "範疇一直接排放", scope1, "tCO2e", "油氣係數＋冷媒×GWP", "GRI 305-1；GHG Protocol"),
-    M("s2", "E 環境", "範疇二能源間接排放", scope2, "tCO2e", "電力kWh × 電力係數", "GRI 305-2；GHG Protocol"),
-    M("s12", "E 環境", "範疇一＋二", ghg12, "tCO2e", "S1+S2", "金管會作業辦法"),
-    M("s3o", "E 環境", "範疇三其他間接排放", n(i.scope3), "tCO2e", "盤查彙總（不由活動數據推算）", "GRI 305-3"),
-    M("s3", "E 環境", "範疇一＋二＋三", ghg123, "tCO2e", "S1+S2+範疇三彙總", "GRI 305-3"),
-    M("int", "E 環境", "溫室氣體排放密集度", intensity, "tCO2e／百萬營收", "(S1+S2)÷合併營收", "金管會；GRI 305-4", { flag: intensityHit ? "ok" : "warn" }),
-    M("p12", "E 環境", "上年範疇一＋二", prevGhg12, "tCO2e", "上年報告書已揭露數", "金管會作業辦法"),
-    M("pint", "E 環境", "上年排放密集度", prevIntensity, "tCO2e／百萬營收", "上年S1+S2÷上年營收", "金管會作業辦法"),
-    M("gyoy", "E 環境", "範疇一＋二較上年", ghgYoy, "%", "(本年−上年)÷上年", "金管會兩年比較"),
-    M("iyoy", "E 環境", "密集度較上年", intYoy, "%", "(本年密集度−上年)÷上年", "金管會兩年比較"),
-    M("ren", "E 環境", "再生能源占外購電力", renewPct, "%", "再生kWh÷外購電力", "GRI 302-1"),
-    M("elecShare", "E 環境", "外購電力占能源總量", energyGj === 0 ? NaN : (elecGj / energyGj) * 100, "%", "外購電力GJ÷能源總量", "作業辦法附表一"),
-    M("en", "E 環境", "組織內能源消耗", energyGj, "GJ", "電／蒸汽／油氣熱值加總", "GRI 302-1"),
-    M("foodlab", "E 產業", "食安實驗室支出占營收", n(i.revenueMillion) === 0 ? NaN : n(i.foodLabSpendThousand) / (n(i.revenueMillion) * 10), "%", "支出(仟元)÷營收(百萬元×1,000)×100", "作業辦法附表一之一"),
-    M("saudit", "S 產業", "供應商稽核百分比", n(i.supplierCount) === 0 ? NaN : (n(i.supplierAuditedCount) / n(i.supplierCount)) * 100, "%", "稽核家數÷供應商總數", "作業辦法附表一之一"),
-    M("eni", "E 環境", "能源密集度", energyInt, "GJ／百萬營收", "能源GJ÷營收", "GRI 302-3"),
-    M("wint", "E 環境", "取水密集度", waterInt, "千噸／百萬營收", "取水÷營收", "GRI 303-3"),
-    M("wuse", "E 環境", "耗水（取水減放流，簡化）", waterUse, "千噸", "取水−放流，非完整水平衡", "GRI 303-5（簡化）"),
-    M("rec", "E 環境", "從處置移轉之廢棄物占比", recycle, "%", "回收再利用÷產生", "GRI 306-4"),
-    M("haz", "E 環境", "有害廢棄物占產生量", haz, "%", "有害÷產生", "廢棄物清理法；GRI 306-3"),
-    M("wastI", "E 環境", "廢棄物密集度", n(i.revenueMillion) === 0 ? NaN : n(i.wasteT) / n(i.revenueMillion), "噸／百萬營收", "產生量÷營收", "GRI 306-3（密集度實務）"),
-    M("ghge", "E 環境", "範疇一＋二每人排放", n(i.headcountAvg) === 0 ? NaN : ghg12 / n(i.headcountAvg), "tCO2e／人", "(S1+S2)÷平均員工數", "GRI 305-4（分母為人數）"),
-    M("csp", "S 權益", "公益與基礎設施支出占營收", n(i.revenueMillion) === 0 ? NaN : (n(i.communitySpend) * 100) / n(i.revenueMillion) * 100, "%", "支出(億)×100÷營收(百萬)×100%", "GRI 203-1（占比實務）"),
-    M("grn", "E 環境", "氣候／環保資本支出占比", greenRatio, "%", "相關Capex÷購置不動產廠房設備", "金管會氣候資訊（實務比）"),
-    M("turn", "S 人力", "員工離職率", turnover, "%", "離職÷平均員工數", "GRI 401-1"),
-    M("hire", "S 人力", "新進員工率", hireRate, "%", "新進÷平均員工數", "GRI 401-1"),
-    M("fem", "S 人力", "女性占結束日員工", femalePct, "%", "女性÷結束日員工總數", "GRI 405-1"),
-    M("dis", "S 人力", "身心障礙者占結束日員工", disPct, "%", "身障÷結束日員工總數", "GRI 405-1；身權法"),
-    M("tr", "S 人力", "平均每位員工受訓時數", trainPer, "小時", "總時數÷平均員工數", "GRI 404-1"),
-    M("trf", "S 人力", "女性平均受訓時數", trainF, "小時", "女性時數÷女性員工數", "GRI 404-1"),
-    M("trhit", "S 人力", "平均受訓時數達標率", n(i.trainingHoursTarget) === 0 || !Number.isFinite(trainPer) ? NaN : (trainPer / n(i.trainingHoursTarget)) * 100, "%", "實際平均時數÷內部目標", "內部目標（非準則專名）"),
-    M("male", "S 人力", "男性占結束日員工", n(i.headcountEnd) === 0 ? NaN : ((n(i.headcountEnd) - n(i.headcountFemale)) / n(i.headcountEnd)) * 100, "%", "(結束日總數−女性)÷結束日總數", "GRI 405-1"),
-    M("fr", "S 職安", "失能傷害頻率", fr, "／百萬工時", "失能次數×10^6÷總經歷工時", "勞動部職災統計"),
-    M("sr", "S 職安", "失能傷害嚴重率", sr, "／百萬工時", "損失日×10^6÷總經歷工時", "勞動部職災統計"),
-    M("trir", "S 職安", "可記錄職業傷害率（OSHA TRIR）", trir, "／百萬工時", "可記錄傷害×10^6÷工時", "GRI 403-9；OSHA（非職安法專名）"),
-    M("par", "S 權益", "育嬰留停後復職率", parental, "%", "復職÷應復職", "GRI 401-3"),
-    M("fm", "S 權益", "女性占主管職", femMgr, "%", "女性主管÷主管職", "GRI 405-1"),
-    M("un", "S 權益", "團體協約涵蓋比率", union, "%", "涵蓋÷結束日員工總數", "GRI 2-30"),
-    M("hrt", "S 權益", "人權訓練覆蓋（自訂）", hrTrain, "%", "受訓÷結束日員工總數", "GRI 2-24（比率自訂）"),
-    M("sup", "S 供應鏈", "以環境或社會準則篩選之供應商比率", supp, "%", "已篩選÷供應商總數", "GRI 308-1／414-1"),
-    M("rev", "S 績效KPI", "定期績效考核比率", reviewPct, "%", "已考核÷應考核", "GRI 404-3"),
-    M("ek", "S 績效KPI", "考核含永續指標之員工比（自訂）", esgKpiPct, "%", "有永續KPI÷結束日員工總數", "實務守則（非專名）"),
-    M("biz", "S 績效KPI", "財務／營運目標達成率（內部）", bizHit, "%", "實際÷目標", "內部考核"),
-    M("eh", "S 績效KPI", "永續績效目標達成率（內部）", esgHit, "%", "永續實際÷目標", "內部考核"),
-    M("wtd", "S 績效KPI", "加權績效達成率（內部）", weighted, "%", "(1-w)×財務 + w×永續", "內部考核"),
-    M("bon", "G 薪酬", "與永續績效連動之變動薪酬（估算）", esgBonus, "萬元", "變動薪酬×權重×永續達成", "GRI 2-19（估算）"),
-    M("pay", "G 薪酬", "最高薪酬對中位數之倍數", payRatio, "倍", "最高÷中位數", "GRI 2-21"),
-    M("gp", "G 薪酬", "女性對男性薪酬比", genderPay, "倍", "女性平均÷男性平均", "GRI 405-2"),
-    M("ind", "G 治理", "獨立董事席次比率", indPct, "%", "獨董÷席次", "證交法／評鑑"),
-    M("att", "G 治理", "董事會出席率", attend, "%", "出席人次÷(席次×次數)", "年報董事會運作"),
-    M("ac", "G 治理", "反貪腐訓練比率", anti, "%", "完成÷應訓", "GRI 205-2"),
+    M("s1", "E 環境", "範疇一直接排放", scope1, "tCO2e", "油氣係數＋冷媒×GWP", "GRI 305-1；GHG Protocol", {
+      worked: `(${q(n(i.dieselLiter))}×${q(n(i.efDiesel), 4)} + ${q(n(i.gasolineLiter))}×${q(n(i.efGasoline), 4)} + ${q(n(i.lngM3))}×${q(n(i.efLng), 4)} + ${q(n(i.refrigerantKg))}×${q(n(i.gwpRefrigerant), 0)}) ÷ 1,000`,
+    }),
+    M("s2", "E 環境", "範疇二能源間接排放", scope2, "tCO2e", "電力kWh × 電力係數", "GRI 305-2；GHG Protocol", {
+      worked: `${q(n(i.electricityKwh))} × ${q(n(i.efElectricity), 4)} ÷ 1,000`,
+    }),
+    M("s12", "E 環境", "範疇一＋二", ghg12, "tCO2e", "S1+S2", "金管會作業辦法", {
+      worked: `${q(scope1)} ＋ ${q(scope2)}`,
+    }),
+    M("s3o", "E 環境", "範疇三其他間接排放", n(i.scope3), "tCO2e", "盤查彙總（不由活動數據推算）", "GRI 305-3", {
+      worked: q(n(i.scope3)),
+    }),
+    M("s3", "E 環境", "範疇一＋二＋三", ghg123, "tCO2e", "S1+S2+範疇三彙總", "GRI 305-3", {
+      worked: `${q(ghg12)} ＋ ${q(n(i.scope3))}`,
+    }),
+    M("int", "E 環境", "溫室氣體排放密集度", intensity, "tCO2e／百萬營收", "(S1+S2)÷合併營收", "金管會；GRI 305-4", {
+      flag: intensityHit ? "ok" : "warn",
+      worked: `${q(ghg12)} ÷ ${q(n(i.revenueMillion))}`,
+    }),
+    M("p12", "E 環境", "上年範疇一＋二", prevGhg12, "tCO2e", "上年報告書已揭露數", "金管會作業辦法", {
+      worked: q(prevGhg12),
+    }),
+    M("pint", "E 環境", "上年排放密集度", prevIntensity, "tCO2e／百萬營收", "上年S1+S2÷上年營收", "金管會作業辦法", {
+      worked: `${q(prevGhg12)} ÷ ${q(prevRev)}`,
+    }),
+    M("gyoy", "E 環境", "範疇一＋二較上年", ghgYoy, "%", "(本年−上年)÷上年", "金管會兩年比較", {
+      worked: `(${q(ghg12)} − ${q(prevGhg12)}) ÷ ${q(prevGhg12)} × 100`,
+    }),
+    M("iyoy", "E 環境", "密集度較上年", intYoy, "%", "(本年密集度−上年)÷上年", "金管會兩年比較", {
+      worked: `(${q(intensity, 4)} − ${q(prevIntensity, 4)}) ÷ ${q(prevIntensity, 4)} × 100`,
+    }),
+    M("ren", "E 環境", "再生能源占外購電力", renewPct, "%", "再生kWh÷外購電力", "GRI 302-1", {
+      worked: pct(n(i.renewableKwh), n(i.electricityKwh)),
+    }),
+    M("elecShare", "E 環境", "外購電力占能源總量", energyGj === 0 ? NaN : (elecGj / energyGj) * 100, "%", "外購電力GJ÷能源總量", "作業辦法附表一", {
+      worked: pct(elecGj, energyGj),
+    }),
+    M("en", "E 環境", "組織內能源消耗", energyGj, "GJ", "電／蒸汽／油氣熱值加總", "GRI 302-1", {
+      worked: `${q(n(i.electricityKwh))}×0.0036 ＋ ${q(n(i.steamGj))} ＋ ${q(n(i.dieselLiter))}×0.0386 ＋ ${q(n(i.gasolineLiter))}×0.0342 ＋ ${q(n(i.lngM3))}×0.0378`,
+    }),
+    M("foodlab", "E 產業", "食安實驗室支出占營收", n(i.revenueMillion) === 0 ? NaN : n(i.foodLabSpendThousand) / (n(i.revenueMillion) * 10), "%", "支出(仟元)÷營收(百萬元×1,000)×100", "作業辦法附表一之一", {
+      worked: `${q(n(i.foodLabSpendThousand))} ÷ (${q(n(i.revenueMillion))} × 10)`,
+    }),
+    M("saudit", "S 產業", "供應商稽核百分比", n(i.supplierCount) === 0 ? NaN : (n(i.supplierAuditedCount) / n(i.supplierCount)) * 100, "%", "稽核家數÷供應商總數", "作業辦法附表一之一", {
+      worked: pct(n(i.supplierAuditedCount), n(i.supplierCount)),
+    }),
+    M("eni", "E 環境", "能源密集度", energyInt, "GJ／百萬營收", "能源GJ÷營收", "GRI 302-3", {
+      worked: `${q(energyGj)} ÷ ${q(n(i.revenueMillion))}`,
+    }),
+    M("wint", "E 環境", "取水密集度", waterInt, "千噸／百萬營收", "取水÷營收", "GRI 303-3", {
+      worked: `${q(n(i.waterKt))} ÷ ${q(n(i.revenueMillion))}`,
+    }),
+    M("wuse", "E 環境", "耗水（取水減放流，簡化）", waterUse, "千噸", "取水−放流，非完整水平衡", "GRI 303-5（簡化）", {
+      worked: `${q(n(i.waterKt))} − ${q(n(i.wastewaterKt))}`,
+    }),
+    M("rec", "E 環境", "從處置移轉之廢棄物占比", recycle, "%", "回收再利用÷產生", "GRI 306-4", {
+      worked: pct(n(i.wasteRecycledT), n(i.wasteT)),
+    }),
+    M("haz", "E 環境", "有害廢棄物占產生量", haz, "%", "有害÷產生", "廢棄物清理法；GRI 306-3", {
+      worked: pct(n(i.wasteHazardT), n(i.wasteT)),
+    }),
+    M("wastI", "E 環境", "廢棄物密集度", n(i.revenueMillion) === 0 ? NaN : n(i.wasteT) / n(i.revenueMillion), "噸／百萬營收", "產生量÷營收", "GRI 306-3（密集度實務）", {
+      worked: `${q(n(i.wasteT))} ÷ ${q(n(i.revenueMillion))}`,
+    }),
+    M("ghge", "E 環境", "範疇一＋二每人排放", n(i.headcountAvg) === 0 ? NaN : ghg12 / n(i.headcountAvg), "tCO2e／人", "(S1+S2)÷平均員工數", "GRI 305-4（分母為人數）", {
+      worked: `${q(ghg12)} ÷ ${q(n(i.headcountAvg))}`,
+    }),
+    M("csp", "S 權益", "公益與基礎設施支出占營收", n(i.revenueMillion) === 0 ? NaN : (n(i.communitySpend) * 100) / n(i.revenueMillion) * 100, "%", "支出(億)×100÷營收(百萬)×100%", "GRI 203-1（占比實務）", {
+      worked: `${q(n(i.communitySpend))} × 100 ÷ ${q(n(i.revenueMillion))} × 100`,
+    }),
+    M("grn", "E 環境", "氣候／環保資本支出占比", greenRatio, "%", "相關Capex÷購置不動產廠房設備", "金管會氣候資訊（實務比）", {
+      worked: pct(n(i.greenCapex), n(i.totalCapex)),
+    }),
+    M("turn", "S 人力", "員工離職率", turnover, "%", "離職÷平均員工數", "GRI 401-1", {
+      worked: pct(n(i.leavers), n(i.headcountAvg)),
+    }),
+    M("hire", "S 人力", "新進員工率", hireRate, "%", "新進÷平均員工數", "GRI 401-1", {
+      worked: pct(n(i.newHires), n(i.headcountAvg)),
+    }),
+    M("fem", "S 人力", "女性占結束日員工", femalePct, "%", "女性÷結束日員工總數", "GRI 405-1", {
+      worked: pct(n(i.headcountFemale), n(i.headcountEnd)),
+    }),
+    M("dis", "S 人力", "身心障礙者占結束日員工", disPct, "%", "身障÷結束日員工總數", "GRI 405-1；身權法", {
+      worked: pct(n(i.headcountDisabled), n(i.headcountEnd)),
+    }),
+    M("tr", "S 人力", "平均每位員工受訓時數", trainPer, "小時", "總時數÷平均員工數", "GRI 404-1", {
+      worked: `${q(n(i.trainingHours))} ÷ ${q(n(i.headcountAvg))}`,
+    }),
+    M("trf", "S 人力", "女性平均受訓時數", trainF, "小時", "女性時數÷女性員工數", "GRI 404-1", {
+      worked: `${q(n(i.trainingFemaleHours))} ÷ ${q(n(i.headcountFemale))}`,
+    }),
+    M("trhit", "S 人力", "平均受訓時數達標率", n(i.trainingHoursTarget) === 0 || !Number.isFinite(trainPer) ? NaN : (trainPer / n(i.trainingHoursTarget)) * 100, "%", "實際平均時數÷內部目標", "內部目標（非準則專名）", {
+      worked: pct(trainPer, n(i.trainingHoursTarget)),
+    }),
+    M("male", "S 人力", "男性占結束日員工", n(i.headcountEnd) === 0 ? NaN : ((n(i.headcountEnd) - n(i.headcountFemale)) / n(i.headcountEnd)) * 100, "%", "(結束日總數−女性)÷結束日總數", "GRI 405-1", {
+      worked: `(${q(n(i.headcountEnd))} − ${q(n(i.headcountFemale))}) ÷ ${q(n(i.headcountEnd))} × 100`,
+    }),
+    M("fr", "S 職安", "失能傷害頻率", fr, "／百萬工時", "失能次數×10^6÷總經歷工時", "勞動部職災統計", {
+      worked: perM(n(i.disablingInjuries), n(i.workHours)),
+    }),
+    M("sr", "S 職安", "失能傷害嚴重率", sr, "／百萬工時", "損失日×10^6÷總經歷工時", "勞動部職災統計", {
+      worked: perM(n(i.lostDays), n(i.workHours)),
+    }),
+    M("trir", "S 職安", "可記錄職業傷害率（OSHA TRIR）", trir, "／百萬工時", "可記錄傷害×10^6÷工時", "GRI 403-9；OSHA（非職安法專名）", {
+      worked: perM(n(i.recordableInjuries), n(i.workHours)),
+    }),
+    M("par", "S 權益", "育嬰留停後復職率", parental, "%", "復職÷應復職", "GRI 401-3", {
+      worked: pct(n(i.parentalReturn), n(i.parentalDue)),
+    }),
+    M("fm", "S 權益", "女性占主管職", femMgr, "%", "女性主管÷主管職", "GRI 405-1", {
+      worked: pct(n(i.femaleManagers), n(i.totalManagers)),
+    }),
+    M("un", "S 權益", "團體協約涵蓋比率", union, "%", "涵蓋÷結束日員工總數", "GRI 2-30", {
+      worked: pct(n(i.unionCovered), n(i.headcountEnd)),
+    }),
+    M("hrt", "S 權益", "人權訓練覆蓋（自訂）", hrTrain, "%", "受訓÷結束日員工總數", "GRI 2-24（比率自訂）", {
+      worked: pct(n(i.humanRightsTrained), n(i.headcountEnd)),
+    }),
+    M("sup", "S 供應鏈", "以環境或社會準則篩選之供應商比率", supp, "%", "已篩選÷供應商總數", "GRI 308-1／414-1", {
+      worked: pct(n(i.supplierScreened), n(i.supplierCount)),
+    }),
+    M("rev", "S 績效KPI", "定期績效考核比率", reviewPct, "%", "已考核÷應考核", "GRI 404-3", {
+      worked: pct(n(i.doneReview), n(i.dueReview)),
+    }),
+    M("ek", "S 績效KPI", "考核含永續指標之員工比（自訂）", esgKpiPct, "%", "有永續KPI÷結束日員工總數", "實務守則（非專名）", {
+      worked: pct(n(i.withEsgKpi), n(i.headcountEnd)),
+    }),
+    M("biz", "S 績效KPI", "財務／營運目標達成率（內部）", bizHit, "%", "實際÷目標", "內部考核", {
+      worked: pct(n(i.businessActual), n(i.businessTarget)),
+    }),
+    M("eh", "S 績效KPI", "永續績效目標達成率（內部）", esgHit, "%", "永續實際÷目標", "內部考核", {
+      worked: pct(n(i.esgActualScore), n(i.esgTargetScore)),
+    }),
+    M("wtd", "S 績效KPI", "加權績效達成率（內部）", weighted, "%", "(1-w)×財務 + w×永續", "內部考核", {
+      worked: `(1 − ${q(w, 4)}) × ${q(bizHit || 0)} ＋ ${q(w, 4)} × ${q(esgHit || 0)}`,
+    }),
+    M("bon", "G 薪酬", "與永續績效連動之變動薪酬（估算）", esgBonus, "萬元", "變動薪酬×權重×永續達成", "GRI 2-19（估算）", {
+      worked: `${q(n(i.bonusPool))} × ${q(w, 4)} × ${q((esgHit || 0) / 100, 4)}`,
+    }),
+    M("pay", "G 薪酬", "最高薪酬對中位數之倍數", payRatio, "倍", "最高÷中位數", "GRI 2-21", {
+      worked: `${q(n(i.highestPay))} ÷ ${q(n(i.medianPay))}`,
+    }),
+    M("gp", "G 薪酬", "女性對男性薪酬比", genderPay, "倍", "女性平均÷男性平均", "GRI 405-2", {
+      worked: `${q(n(i.femalePay))} ÷ ${q(n(i.malePay))}`,
+    }),
+    M("ind", "G 治理", "獨立董事席次比率", indPct, "%", "獨董÷席次", "證交法／評鑑", {
+      worked: pct(n(i.independentSeats), n(i.boardSeats)),
+    }),
+    M("att", "G 治理", "董事會出席率", attend, "%", "出席人次÷(席次×次數)", "年報董事會運作", {
+      worked: `${q(n(i.boardAttend))} ÷ (${q(n(i.boardSeats))} × ${q(n(i.boardMeetings))}) × 100`,
+    }),
+    M("ac", "G 治理", "反貪腐訓練比率", anti, "%", "完成÷應訓", "GRI 205-2", {
+      worked: pct(n(i.antiCorruptDone), n(i.antiCorruptDue)),
+    }),
   ];
 
   const flags = topicFlags(i.industry, i.capitalBillion, i.diningRevenuePct);
