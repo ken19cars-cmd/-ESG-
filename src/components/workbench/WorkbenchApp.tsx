@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   compute,
-  defaultInputs,
   derived,
   fieldCatalog,
   fieldVisible,
@@ -17,6 +16,16 @@ import {
   type Metric,
   type ReportFigure,
 } from "@/lib/esg-engine";
+import {
+  baseInputsFor,
+  displayLockedValue,
+  displayNumericValue,
+  isTrialMember,
+  parseNumericInput,
+  parseSavedInputs,
+  serializeInputs,
+  withBoundCase,
+} from "@/lib/trial-inputs";
 type ArticleBlock =
   | { kind: "text"; text: string }
   | { kind: "table"; rows: string[][] }
@@ -27,6 +36,7 @@ type MemberView = {
   company: string;
   paid: boolean;
   role: "admin" | "member";
+  plan?: "free" | "paid";
   displayName?: string;
   companyQuota?: number;
   planLabel?: string;
@@ -148,10 +158,8 @@ const sheets: { id: Sheet; label: string }[] = [
   { id: "rep", label: "12.輸出報告書" },
 ];
 
-function num(e: React.ChangeEvent<HTMLInputElement>) {
-  const v = e.target.value;
-  if (v === "" || v === "-") return 0;
-  return Number(v);
+function num(e: React.ChangeEvent<HTMLInputElement>, trial: boolean) {
+  return parseNumericInput(e.target.value, trial);
 }
 
 const UPGRADE_ALERT = "此帳號尚未開通這項功能，請洽管理者調整權限。";
@@ -178,21 +186,21 @@ function inputsKey(username: string, client: string) {
   return `hanxin-esg-inputs:${username}:${client}`;
 }
 
-function loadSavedInputs(username: string, client: string): Inputs | null {
+function loadSavedInputs(username: string, client: string, trial: boolean): Inputs | null {
   if (!client) return null;
   try {
     const raw = localStorage.getItem(inputsKey(username, client));
     if (!raw) return null;
-    return { ...defaultInputs, ...(JSON.parse(raw) as Partial<Inputs>) };
+    return parseSavedInputs(raw, trial);
   } catch {
     return null;
   }
 }
 
-function saveInputs(username: string, client: string, value: Inputs) {
-  if (!client) return;
+function saveInputs(username: string, client: string, value: Inputs, trial: boolean) {
+  if (!client || client === "-") return;
   try {
-    localStorage.setItem(inputsKey(username, client), JSON.stringify(value));
+    localStorage.setItem(inputsKey(username, client), serializeInputs(value, trial));
   } catch {
     /* ignore */
   }
@@ -207,17 +215,10 @@ export function WorkbenchApp({
   boundCase?: BoundCaseView | null;
   boundCases?: BoundCaseView[];
 }) {
+  const trial = isTrialMember(member);
   const [sheet, setSheet] = useState<Sheet>("pre");
-  const [inputs, setInputs] = useState<Inputs>(() =>
-    boundCase
-      ? {
-          ...defaultInputs,
-          client: boundCase.client,
-          industry: boundCase.industry,
-          capitalBillion: boundCase.capitalBillion,
-        }
-      : defaultInputs,
-  );
+  const [hydrated, setHydrated] = useState(false);
+  const [inputs, setInputs] = useState<Inputs>(() => withBoundCase(baseInputsFor(trial), boundCase));
   const [caseLocked, setCaseLocked] = useState(Boolean(boundCase));
   const [bindBusy, setBindBusy] = useState(false);
   const [bindError, setBindError] = useState("");
@@ -280,15 +281,22 @@ export function WorkbenchApp({
   const d = useMemo(() => derived(inputs), [inputs]);
   const result = useMemo(() => compute(inputs), [inputs]);
   const factorPack = useMemo(
-    () => officialValues(inputs.year, inputs.refrigerantCode),
+    () => officialValues(inputs.year === "-" ? "" : inputs.year, inputs.refrigerantCode === "-" ? "R-134a" : inputs.refrigerantCode),
     [inputs.year, inputs.refrigerantCode],
   );
 
   useEffect(() => {
-    if (!boundCase?.client) return;
-    const saved = loadSavedInputs(member.username, boundCase.client);
-    if (saved) setInputs(saved);
-  }, [member.username, boundCase?.client]);
+    if (boundCase?.client) {
+      const saved = loadSavedInputs(member.username, boundCase.client, trial);
+      if (saved) setInputs(withBoundCase(saved, boundCase));
+    }
+    setHydrated(true);
+  }, [member.username, boundCase?.client, trial]);
+
+  useEffect(() => {
+    if (!hydrated || !trial) return;
+    saveInputs(member.username, inputs.client, inputs, true);
+  }, [hydrated, trial, member.username, inputs]);
 
   useEffect(() => {
     setPolicyDocs(loadInternalPolicies(member.username, inputs.client));
@@ -334,7 +342,7 @@ export function WorkbenchApp({
     const ac = new AbortController();
     setFactorBusy(true);
     fetch(
-      `/api/factors?year=${encodeURIComponent(inputs.year)}&refrigerant=${encodeURIComponent(inputs.refrigerantCode)}`,
+      `/api/factors?year=${encodeURIComponent(inputs.year === "-" ? "" : inputs.year)}&refrigerant=${encodeURIComponent(inputs.refrigerantCode === "-" ? "R-134a" : inputs.refrigerantCode)}`,
       { signal: ac.signal, cache: "no-store" },
     )
       .then((r) => r.json())
@@ -399,7 +407,7 @@ export function WorkbenchApp({
           return [...rest, data.bound as BoundCaseView];
         });
       }
-      saveInputs(member.username, inputs.client, inputs);
+      saveInputs(member.username, inputs.client, inputs, trial);
       setCaseLocked(true);
       setSheet("reg");
     } catch {
@@ -593,7 +601,7 @@ export function WorkbenchApp({
   }
 
   function focusNextInput(current: HTMLInputElement) {
-    const list = Array.from(document.querySelectorAll('.wb-root tbody input[type="number"]:not(:disabled)')) as HTMLInputElement[];
+    const list = Array.from(document.querySelectorAll('.wb-root tbody input.wb-entry:not(:disabled), .wb-root tbody input[type="number"]:not(:disabled)')) as HTMLInputElement[];
     const index = list.indexOf(current);
     const next = list[index + 1];
     next?.focus();
@@ -661,8 +669,11 @@ export function WorkbenchApp({
             <input
               type="text"
               className="wb-case-input w-[80px]"
-              placeholder="年度"
+              placeholder={trial ? "-" : "年度"}
               value={inputs.year}
+              onFocus={(e) => {
+                if (trial) e.currentTarget.select();
+              }}
               onChange={(e) => set("year", e.target.value)}
             />
           </label>
@@ -674,7 +685,7 @@ export function WorkbenchApp({
               disabled={caseLocked}
               onChange={(e) => set("industry", e.target.value as IndustryId | "")}
             >
-              <option value="">請選擇產業</option>
+              <option value="">{trial ? "-" : "請選擇產業"}</option>
               {INDUSTRIES.map((ind) => (
                 <option key={ind.id} value={ind.id}>
                   {ind.name}　{industryOptionHint(ind.id)}
@@ -685,13 +696,14 @@ export function WorkbenchApp({
           <label className="flex items-center gap-2 whitespace-nowrap">
             實收資本額
             <input
-              type="number"
+              type={trial ? "text" : "number"}
+              inputMode={trial ? "decimal" : undefined}
               step={0.1}
               className="wb-case-input w-[88px]"
               placeholder="請輸入"
-              value={inputs.capitalBillion || ""}
+              value={trial ? displayNumericValue(inputs.capitalBillion, true) : inputs.capitalBillion || ""}
               disabled={caseLocked}
-              onChange={(e) => set("capitalBillion", num(e))}
+              onChange={(e) => set("capitalBillion", num(e, trial))}
             />
             億元
           </label>
@@ -717,16 +729,9 @@ export function WorkbenchApp({
                   const name = e.target.value;
                   const hit = boundList.find((item) => item.client === name);
                   if (!hit) return;
-                  saveInputs(member.username, inputs.client, inputs);
-                  const saved = loadSavedInputs(member.username, hit.client);
-                  setInputs(
-                    saved || {
-                      ...defaultInputs,
-                      client: hit.client,
-                      industry: hit.industry,
-                      capitalBillion: hit.capitalBillion,
-                    },
-                  );
+                  saveInputs(member.username, inputs.client, inputs, trial);
+                  const saved = loadSavedInputs(member.username, hit.client, trial);
+                  setInputs(saved || withBoundCase(baseInputsFor(trial), hit));
                   setCaseLocked(true);
                   setSheet("pre");
                 }}
@@ -744,8 +749,8 @@ export function WorkbenchApp({
               type="button"
               className="h-[26px] border border-[#1a2a3a] bg-white px-3 text-[12px] font-semibold text-[#1a2a3a]"
               onClick={() => {
-                saveInputs(member.username, inputs.client, inputs);
-                setInputs(defaultInputs);
+                saveInputs(member.username, inputs.client, inputs, trial);
+                setInputs(baseInputsFor(trial));
                 setCaseLocked(false);
                 setSheet("pre");
                 setBindError("");
@@ -997,6 +1002,7 @@ export function WorkbenchApp({
                         value={inputs.refrigerantCode}
                         onChange={(e) => set("refrigerantCode", e.target.value)}
                       >
+                        {trial ? <option value="-">-</option> : null}
                         {REFRIGERANTS.map((r) => (
                           <option key={r} value={r}>
                             {r}
@@ -1052,11 +1058,12 @@ export function WorkbenchApp({
                     <label className="flex flex-wrap items-center gap-2">
                       餐飲收入占營收
                       <input
-                        type="number"
+                        type={trial ? "text" : "number"}
+                        inputMode={trial ? "decimal" : undefined}
                         step={0.1}
                         className="w-[80px]"
-                        value={inputs.diningRevenuePct}
-                        onChange={(e) => set("diningRevenuePct", num(e))}
+                        value={trial ? displayNumericValue(inputs.diningRevenuePct, true) : (inputs.diningRevenuePct ?? 0)}
+                        onChange={(e) => set("diningRevenuePct", num(e, trial))}
                       />
                       %
                       <span className="text-[11px] text-[#666]">
@@ -1240,6 +1247,7 @@ export function WorkbenchApp({
               inputs={inputs}
               metrics={result.metrics}
               paid={Boolean(member.permissions?.calcResults)}
+              trial={trial}
               onChange={set}
               onOpenSource={openSource}
             />
@@ -1293,14 +1301,16 @@ export function WorkbenchApp({
                         <td className={`border border-[#c8c8c8] px-1 py-1 ${locked ? "wb-calc" : ""}`}>
                           {locked ? (
                             <FactorBlur locked={!member.permissions?.factorCheck && isOfficial}>
-                              <div className="px-1 py-0.5 text-[13px]">{Number(shown)}</div>
+                              <div className="px-1 py-0.5 text-[13px]">{displayLockedValue(shown)}</div>
                             </FactorBlur>
                           ) : (
                             <input
-                              type="number"
+                              className="wb-entry"
+                              type={trial ? "text" : "number"}
+                              inputMode={trial ? "decimal" : undefined}
                               step={inputStep(f.unit)}
-                              value={Number(shown)}
-                              onChange={(e) => set(f.key, num(e) as never)}
+                              value={trial ? displayNumericValue(shown, true) : Number(shown)}
+                              onChange={(e) => set(f.key, num(e, trial) as never)}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") {
                                   e.preventDefault();
@@ -2327,19 +2337,21 @@ function IndustryAnnexSheet({
   inputs,
   metrics,
   paid,
+  trial,
   onChange,
   onOpenSource,
 }: {
   inputs: Inputs;
   metrics: Metric[];
   paid: boolean;
+  trial: boolean;
   onChange: <K extends keyof Inputs>(key: K, value: Inputs[K]) => void;
   onOpenSource: (event: React.MouseEvent<HTMLButtonElement>, item: { label: string; gri: string; why: string }) => void;
 }) {
   const annex = annexApplies(inputs.industry, inputs.capitalBillion, inputs.diningRevenuePct);
   const items = annexItems(inputs.industry, inputs.diningRevenuePct);
   const meta = industryMeta(annex.id);
-  const diningNote = inputs.diningRevenuePct >= 50 && inputs.industry !== "food";
+  const diningNote = typeof inputs.diningRevenuePct === "number" && inputs.diningRevenuePct >= 50 && inputs.industry !== "food";
   return (
     <div className="mb-4 text-[12px] text-[#333]">
       <div
@@ -2445,10 +2457,12 @@ function IndustryAnnexSheet({
                           </td>
                           <td className="w-[120px] border border-[#c8c8c8] px-1 py-1">
                             <input
-                              type="number"
+                              className="wb-entry"
+                              type={trial ? "text" : "number"}
+                              inputMode={trial ? "decimal" : undefined}
                               step={inputStep(unit)}
-                              value={typeof raw === "number" ? raw : 0}
-                              onChange={(e) => onChange(key, num(e) as never)}
+                              value={trial ? displayNumericValue(raw, true) : typeof raw === "number" ? raw : 0}
+                              onChange={(e) => onChange(key, num(e, trial) as never)}
                             />
                           </td>
                           <td className="w-[90px] border border-[#c8c8c8] px-2 py-1">{unit}</td>

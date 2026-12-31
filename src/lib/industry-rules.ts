@@ -167,9 +167,13 @@ export function industryMeta(id: IndustryId | "") {
   return INDUSTRIES.find((x) => x.id === id) ?? INDUSTRIES[INDUSTRIES.length - 1];
 }
 
-export function effectiveIndustry(industry: IndustryId | "", diningRevenuePct: number): IndustryId {
+function asFinite(v: number | null | undefined) {
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+export function effectiveIndustry(industry: IndustryId | "", diningRevenuePct: number | null): IndustryId {
   if (industry === "food" || industry === "chemical" || industry === "finance") return industry;
-  if (diningRevenuePct >= 50) return "food";
+  if (asFinite(diningRevenuePct) >= 50) return "food";
   return industry || "other";
 }
 
@@ -179,11 +183,11 @@ export function diningGateRelevant(industry: IndustryId | "") {
 }
 
 /** 年報 IFRS S1／S2 第三階段：資本額已達20億即納入，環境部納管只在未達20億時才改變時程。 */
-export function moenvGateRelevant(capitalBillion: number) {
-  return !(Number.isFinite(capitalBillion) && capitalBillion >= 20);
+export function moenvGateRelevant(capitalBillion: number | null) {
+  return !(typeof capitalBillion === "number" && Number.isFinite(capitalBillion) && capitalBillion >= 20);
 }
 
-export function annexApplies(industry: IndustryId | "", capitalBillion: number, diningRevenuePct: number) {
+export function annexApplies(industry: IndustryId | "", capitalBillion: number | null, diningRevenuePct: number | null) {
   if (!industry) {
     const meta = industryMeta("");
     return { applies: false, id: "other" as IndustryId, meta, reason: "尚未選擇產業。" };
@@ -201,7 +205,7 @@ export function annexApplies(industry: IndustryId | "", capitalBillion: number, 
             : "作業辦法第4條第1項第2款：餐飲收入占全部營業收入達百分之五十者，應依附表一之一加強揭露，並應取得會計師確信。";
     return { applies: true, id, meta, reason };
   }
-  if (meta.gate === "capital20" && capitalBillion >= 20) {
+  if (meta.gate === "capital20" && asFinite(capitalBillion) >= 20) {
     return { applies: true, id, meta, reason: "作業辦法第4條第3項：實收資本額二十億元以上之水泥、塑膠、鋼鐵、油電燃氣及電子相關產業，應依附表一加強揭露。" };
   }
   if (meta.gate === "capital20") {
@@ -210,12 +214,12 @@ export function annexApplies(industry: IndustryId | "", capitalBillion: number, 
   return { applies: false, id, meta, reason: "非作業辦法第4條列名產業。第3條仍可參考 SASB 準則揭露行業指標。" };
 }
 
-export function annexItems(industry: IndustryId | "", diningRevenuePct: number): AnnexItem[] {
+export function annexItems(industry: IndustryId | "", diningRevenuePct: number | null): AnnexItem[] {
   if (!industry) return [];
   return ANNEX[effectiveIndustry(industry, diningRevenuePct)] ?? [];
 }
 
-export function annexInputKeys(industry: IndustryId | "", diningRevenuePct: number): string[] {
+export function annexInputKeys(industry: IndustryId | "", diningRevenuePct: number | null): string[] {
   const keys: string[] = [];
   for (const item of annexItems(industry, diningRevenuePct)) {
     if (item.fill === "input" && item.key) keys.push(item.key);
@@ -225,7 +229,7 @@ export function annexInputKeys(industry: IndustryId | "", diningRevenuePct: numb
 }
 
 /** 本產業模組要不要帶水、廢棄物、空氣污染物、附表一。GRI／TCFD 能源與排放全體都留。 */
-export function topicFlags(industry: IndustryId | "", capitalBillion: number, diningRevenuePct: number) {
+export function topicFlags(industry: IndustryId | "", capitalBillion: number | null, diningRevenuePct: number | null) {
   if (!industry) {
     return { water: false, waste: false, air: false, annex: false, annexCode: "—" };
   }
@@ -252,24 +256,30 @@ export function topicFlags(industry: IndustryId | "", capitalBillion: number, di
   };
 }
 
-export function caseReady(client: string, year: string, capitalBillion: number, industry: IndustryId | "") {
-  return client.trim().length > 0 && year.trim().length > 0 && Number.isFinite(capitalBillion) && capitalBillion > 0 && industry !== "";
+function filledCaseText(value: string) {
+  const text = value.trim();
+  return text.length > 0 && text !== "-" && text !== "—";
 }
 
-export function assuranceRequired(industry: IndustryId | "", diningRevenuePct: number) {
+export function caseReady(client: string, year: string, capitalBillion: number | null, industry: IndustryId | "") {
+  return filledCaseText(client) && filledCaseText(year) && typeof capitalBillion === "number" && Number.isFinite(capitalBillion) && capitalBillion > 0 && industry !== "";
+}
+
+export function assuranceRequired(industry: IndustryId | "", diningRevenuePct: number | null) {
   const id = effectiveIndustry(industry, diningRevenuePct);
   return id === "food" || id === "chemical" || id === "finance";
 }
 
 /** 年報「永續相關財務資訊」專章適用 IFRS S1／S2 的時程。115年9月調整後，第三階段門檻改為資本額二十億元以上。 */
-export function ifrsStage(capitalBillion: number, moenvRegulated: boolean) {
-  if (capitalBillion >= 100) {
+export function ifrsStage(capitalBillion: number | null, moenvRegulated: boolean) {
+  const capital = asFinite(capitalBillion);
+  if (capital >= 100) {
     return { stage: "第一階段", apply: "115會計年度起編製，116年申報", detail: "實收資本額一百億元以上。年報新增永續相關財務資訊專章，適用金管會認可之 IFRS S1、S2。" };
   }
-  if (capitalBillion >= 50) {
+  if (capital >= 50) {
     return { stage: "第二階段", apply: "116會計年度起編製，117年申報", detail: "實收資本額五十億元以上未達一百億元。" };
   }
-  if (capitalBillion >= 20 || moenvRegulated) {
+  if (capital >= 20 || moenvRegulated) {
     return { stage: "第三階段", apply: "117會計年度起編製，118年申報", detail: "115年9月調整後：實收資本額二十億元以上，或環境部納管應盤查及查驗者。接軌前二年得先揭露氣候相關資訊。" };
   }
   return { stage: "未達強制適用門檻", apply: "—", detail: "資本額未達二十億元且非環境部納管者，仍須揭露氣候相關治理、風險管理、範疇一及二等基本資訊；完整 S1／S2 非強制。" };
@@ -277,8 +287,8 @@ export function ifrsStage(capitalBillion: number, moenvRegulated: boolean) {
 
 export function frameworkCards(opts: {
   industry: IndustryId | "";
-  capitalBillion: number;
-  diningRevenuePct: number;
+  capitalBillion: number | null;
+  diningRevenuePct: number | null;
   moenvRegulated: boolean;
   esrsRequired?: boolean;
 }): FrameworkCard[] {
