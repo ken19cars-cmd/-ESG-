@@ -31,7 +31,7 @@ export function reportDraft(inputs: Inputs, metrics: Metric[]): ReportBlock[] {
       return { name: `${item.no} ${item.text}`, value: m?.value ?? "—", unit: m?.unit ?? item.unit, gri: `作業辦法${meta.annex}` };
     }
     const raw = item.key ? inputs[item.key as keyof Inputs] : undefined;
-    return { name: `${item.no} ${item.text}`, value: typeof raw === "number" ? String(raw) : "—", unit: item.unit, gri: `作業辦法${meta.annex}` };
+    return { name: `${item.no} ${item.text}`, value: typeof raw === "number" && Number.isFinite(raw) ? String(raw) : "—", unit: item.unit, gri: `作業辦法${meta.annex}` };
   });
   return [
     {

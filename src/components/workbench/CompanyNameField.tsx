@@ -109,7 +109,8 @@ export function CompanyNameField({
           onNameChange(e.target.value);
           setOpen(true);
         }}
-        onFocus={() => {
+        onFocus={(e) => {
+          if (value === "-") e.currentTarget.select();
           if (items.length > 0) setOpen(true);
         }}
         onKeyDown={onKeyDown}
