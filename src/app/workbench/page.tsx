@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { WorkbenchApp } from "@/components/workbench/WorkbenchApp";
 import { currentSession, readBoundCookie } from "@/lib/auth";
 import { getBoundCases, resolveBoundCase } from "@/lib/bound-case";
-import { findMember, isPaid, memberQuota } from "@/lib/members";
+import { findMember, memberQuota, resolvePermissions } from "@/lib/members";
+import { planLabel } from "@/lib/permissions";
 
 async function WorkbenchGate() {
   await connection();
@@ -17,10 +18,12 @@ async function WorkbenchGate() {
       member={{
         username: member.username,
         company: member.company,
-        paid: isPaid(member),
+        paid: resolvePermissions(member).calcResults,
         role: member.role,
         displayName: member.displayName || "",
         companyQuota: memberQuota(member),
+        planLabel: planLabel(member.plan, member.role),
+        permissions: resolvePermissions(member),
       }}
       boundCase={boundCase}
       boundCases={getBoundCases(member.username)}

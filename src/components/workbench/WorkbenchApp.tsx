@@ -29,6 +29,14 @@ type MemberView = {
   role: "admin" | "member";
   displayName?: string;
   companyQuota?: number;
+  planLabel?: string;
+  permissions?: {
+    calcResults: boolean;
+    exportWord: boolean;
+    printReport: boolean;
+    factorCheck: boolean;
+    viewLaw: boolean;
+  };
 };
 type BoundCaseView = { client: string; industry: IndustryId; capitalBillion: number };
 import { griIndex, reportDraft } from "@/lib/report-draft";
@@ -146,7 +154,7 @@ function num(e: React.ChangeEvent<HTMLInputElement>) {
   return Number(v);
 }
 
-const UPGRADE_ALERT = "需升級為訂閱會員。";
+const UPGRADE_ALERT = "此帳號尚未開通這項功能，請洽管理者調整權限。";
 
 const CASE_LOCK_KEYS: (keyof Inputs)[] = ["client", "industry", "capitalBillion"];
 
@@ -232,6 +240,17 @@ export function WorkbenchApp({
   const [policyCategory, setPolicyCategory] = useState<PolicyCategoryId>("charter");
   const [policyBusy, setPolicyBusy] = useState(false);
   const [policyError, setPolicyError] = useState("");
+  const [formulaPop, setFormulaPop] = useState<{
+    id: string;
+    name: string;
+    formula: string;
+    worked: string;
+    value: string;
+    unit: string;
+    basis: string;
+    x: number;
+    y: number;
+  } | null>(null);
   const [sourcePop, setSourcePop] = useState<{
     label: string;
     gri: string;
@@ -244,7 +263,7 @@ export function WorkbenchApp({
   } | null>(null);
 
   function openSource(event: React.MouseEvent<HTMLButtonElement>, item: { label: string; gri: string; why: string }) {
-    if (!member.paid) {
+    if (!member.permissions?.viewLaw) {
       window.alert(UPGRADE_ALERT);
       return;
     }
@@ -307,7 +326,7 @@ export function WorkbenchApp({
   }
 
   useEffect(() => {
-    if (!member.paid) {
+    if (!member.permissions?.factorCheck) {
       setFactorAudit(null);
       setFactorBusy(false);
       return;
@@ -329,7 +348,7 @@ export function WorkbenchApp({
         if (!ac.signal.aborted) setFactorBusy(false);
       });
     return () => ac.abort();
-  }, [member.paid, inputs.year, inputs.refrigerantCode, factorTick]);
+  }, [member.permissions?.factorCheck, inputs.year, inputs.refrigerantCode, factorTick]);
 
   function set<K extends keyof Inputs>(key: K, value: Inputs[K]) {
     if (isLockedKey(key)) return;
@@ -391,7 +410,7 @@ export function WorkbenchApp({
   }
 
   async function exportWord() {
-    if (!member.paid) {
+    if (!member.permissions?.exportWord) {
       window.alert(UPGRADE_ALERT);
       return;
     }
@@ -508,6 +527,22 @@ export function WorkbenchApp({
     return () => window.removeEventListener("keydown", onKey);
   }, [sourcePop]);
 
+  function openFormula(event: React.MouseEvent, metric: Metric) {
+    event.preventDefault();
+    event.stopPropagation();
+    setFormulaPop({
+      id: metric.id,
+      name: metric.name,
+      formula: metric.formula,
+      worked: metric.worked || metric.formula,
+      value: metric.value,
+      unit: metric.unit,
+      basis: metric.basis,
+      x: 0,
+      y: 0,
+    });
+  }
+
   function openMetric(id: string) {
     const link = metricLink[id];
     if (!link) return;
@@ -575,9 +610,9 @@ export function WorkbenchApp({
         <div className="flex items-center gap-3">
           <span>
             {member.displayName ? `${member.displayName}　` : ""}
-            {member.company}　{member.paid ? "付費會員" : "免費會員"}　開通 {boundList.length}/{quota}
-            {member.paid ? `　指標 ${result.metrics.length}` : ""}
-            {member.paid ? (
+            {member.company}　{member.planLabel || (member.paid ? "正式會員" : "試用版會員")}　開通 {boundList.length}/{quota}
+            {member.permissions?.calcResults ? `　指標 ${result.metrics.length}` : ""}
+            {member.permissions?.calcResults ? (
               <>
                 <button type="button" className="ml-2 underline" onClick={() => jumpIssues("異常")}>
                   異常 {fail}
@@ -810,7 +845,7 @@ export function WorkbenchApp({
           >
             待填 {missingRequired.length}
           </button>
-          {member.paid ? (
+          {member.permissions?.calcResults ? (
             <>
               <button type="button" className="h-[26px] border border-[#a40000] bg-[#fde8e8] px-2 disabled:opacity-40" disabled={!fail} onClick={() => jumpIssues("異常")}>
                 異常 {fail}
@@ -847,13 +882,13 @@ export function WorkbenchApp({
             <div className="mb-4 text-[12px]">
               <p className="mb-2 leading-6">
                 係數依案件年度對應公告文件帶入並鎖定。核對結果與來源文件見下表。
-                {member.paid && factorBusy ? "　正在連線公告頁…" : member.paid && factorAudit ? `　最近核對 ${new Date(factorAudit.crawledAt).toLocaleString("zh-TW", { hour12: false })}` : ""}
+                {member.permissions?.factorCheck && factorBusy ? "　正在連線公告頁…" : member.permissions?.factorCheck && factorAudit ? `　最近核對 ${new Date(factorAudit.crawledAt).toLocaleString("zh-TW", { hour12: false })}` : ""}
               </p>
               <button
                 type="button"
                 className="mb-2 border border-[#444] bg-[#eee] px-3 py-1 text-[13px]"
                 onClick={() => {
-                  if (!member.paid) {
+                  if (!member.permissions?.factorCheck) {
                     window.alert(UPGRADE_ALERT);
                     return;
                   }
@@ -872,7 +907,7 @@ export function WorkbenchApp({
                   </tr>
                 </thead>
                 <tbody>
-                  {(member.paid && factorAudit
+                  {(member.permissions?.factorCheck && factorAudit
                     ? factorAudit.checks
                     : OFFICIAL_FACTOR_KEYS.map((key) => {
                         const field = fieldCatalog.find((f) => f.key === key);
@@ -896,12 +931,12 @@ export function WorkbenchApp({
                     <tr key={c.key}>
                       <td className="border border-[#c8c8c8] px-2 py-1">{c.title}</td>
                       <td className="wb-calc border border-[#c8c8c8] px-2 py-1">
-                        <FactorBlur locked={!member.paid}>{c.expected ?? "—"}</FactorBlur>
+                        <FactorBlur locked={!member.permissions?.factorCheck}>{c.expected ?? "—"}</FactorBlur>
                       </td>
                       <td className="border border-[#c8c8c8] px-2 py-1">{c.sourceDoc}</td>
                       <td
                         className={`border border-[#c8c8c8] px-2 py-1 ${
-                          !member.paid
+                          !member.permissions?.factorCheck
                             ? "bg-[#e7f5e7]"
                             : c.level === "異常"
                               ? "bg-[#fde8e8]"
@@ -910,7 +945,7 @@ export function WorkbenchApp({
                                 : "bg-[#e7f5e7]"
                         }`}
                       >
-                        {member.paid ? (
+                        {member.permissions?.factorCheck ? (
                           <>
                             <b>[{c.level}]</b> {c.crawlNote} {c.detail}{" "}
                             <a className="text-[#003399] underline" href={c.url} target="_blank" rel="noreferrer">
@@ -1204,7 +1239,7 @@ export function WorkbenchApp({
             <IndustryAnnexSheet
               inputs={inputs}
               metrics={result.metrics}
-              paid={member.paid}
+              paid={Boolean(member.permissions?.calcResults)}
               onChange={set}
               onOpenSource={openSource}
             />
@@ -1257,7 +1292,7 @@ export function WorkbenchApp({
                         </td>
                         <td className={`border border-[#c8c8c8] px-1 py-1 ${locked ? "wb-calc" : ""}`}>
                           {locked ? (
-                            <FactorBlur locked={!member.paid && isOfficial}>
+                            <FactorBlur locked={!member.permissions?.factorCheck && isOfficial}>
                               <div className="px-1 py-0.5 text-[13px]">{Number(shown)}</div>
                             </FactorBlur>
                           ) : (
@@ -1287,9 +1322,9 @@ export function WorkbenchApp({
                                 <button
                                   type="button"
                                   className="wb-check-btn"
-                                  disabled={member.paid && factorBusy}
+                                  disabled={Boolean(member.permissions?.factorCheck) && factorBusy}
                                   onClick={() => {
-                                    if (!member.paid) {
+                                    if (!member.permissions?.factorCheck) {
                                       window.alert(UPGRADE_ALERT);
                                       return;
                                     }
@@ -1297,9 +1332,9 @@ export function WorkbenchApp({
                                     setFactorTick((n) => n + 1);
                                   }}
                                 >
-                                  {member.paid && factorBusy && factorFocus === f.key ? "連線公告中…" : "檢查最新"}
+                                  {member.permissions?.factorCheck && factorBusy && factorFocus === f.key ? "連線公告中…" : "檢查最新"}
                                 </button>
-                                {member.paid && factorCheck && (
+                                {member.permissions?.factorCheck && factorCheck && (
                                   <div
                                     className={`mt-1 text-[11px] leading-4 ${
                                       factorCheck.level === "異常"
@@ -1343,7 +1378,7 @@ export function WorkbenchApp({
             ))}
 
           {sheet === "chart" && (
-            <PaidFrost locked={!member.paid}>
+            <PaidFrost locked={!member.permissions?.calcResults}>
               <ChartPreview figures={chartFigures} />
               <p className="mb-2 mt-4 text-[13px] font-bold text-[#2c3b4e]">報告書績效表</p>
               {reportDraft(d, result.metrics).map((block) => (
@@ -1449,7 +1484,7 @@ export function WorkbenchApp({
                 type="button"
                 className="mb-2 border border-[#444] bg-[#eee] px-3 py-1 text-[13px]"
                 onClick={() => {
-                  if (!member.paid) {
+                  if (!member.permissions?.viewLaw) {
                     window.alert(UPGRADE_ALERT);
                     return;
                   }
@@ -1580,7 +1615,7 @@ export function WorkbenchApp({
                     type="button"
                     className="border border-[#444] bg-[#eee] px-3 py-1"
                     onClick={() => {
-                      if (!member.paid) {
+                      if (!member.permissions?.printReport) {
                         window.alert(UPGRADE_ALERT);
                         return;
                       }
@@ -1597,19 +1632,27 @@ export function WorkbenchApp({
 
         <aside className="bg-[#f4f4f4] p-3">
           <h2 className="mb-2 text-[14px] font-bold">系統運算結果</h2>
-          <PaidFrost locked={!member.paid} className="mb-3">
+          <PaidFrost locked={!member.permissions?.calcResults} className="mb-3">
             <table className="w-full border-collapse text-[11px]">
               <tbody>
                 {sideMetrics.map((m) => (
                   <tr key={m.id}>
-                    <td className="border border-[#ccc] px-2 py-1">
-                      <button type="button" className="w-full text-left hover:bg-[#fff3bf]" onClick={() => openMetric(m.id)}>
-                        <span className="underline decoration-[#888]">{m.name}</span>
-                        <div className="text-[10px] text-[#333]">{m.formula}</div>
+                    <td colSpan={2} className="border border-[#ccc] p-0">
+                      <button
+                        type="button"
+                        className="grid w-full cursor-zoom-in grid-cols-[minmax(0,1fr)_auto] text-left hover:bg-[#fff3bf]"
+                        title="左鍵放大計算式"
+                        onClick={(event) => openFormula(event, m)}
+                      >
+                        <span className="px-2 py-1">
+                          <span className="block underline decoration-[#888]">{m.name}</span>
+                          <span className="mt-0.5 block text-[10px] text-[#333]">{m.formula}</span>
+                          {m.worked ? <span className="mt-0.5 block text-[10px] leading-4 text-[#1b3a4b]">{m.worked}</span> : null}
+                        </span>
+                        <span className="wb-calc border-l border-[#ccc] px-2 py-1 text-right">
+                          {m.value} {m.unit}
+                        </span>
                       </button>
-                    </td>
-                    <td className="wb-calc border border-[#ccc] px-2 py-1 text-right">
-                      {m.value} {m.unit}
                     </td>
                   </tr>
                 ))}
@@ -1617,7 +1660,7 @@ export function WorkbenchApp({
             </table>
           </PaidFrost>
           <h2 className="mb-2 text-[14px] font-bold">自動勾稽</h2>
-          <PaidFrost locked={!member.paid}>
+          <PaidFrost locked={!member.permissions?.calcResults}>
             <ul className="space-y-1 text-[12px]">
               {sideChecks.length === 0 && (
                 <li className="border border-[#2d6a2d] bg-[#e7f5e7] px-2 py-1">
@@ -1703,9 +1746,72 @@ export function WorkbenchApp({
           ) : null}
         </aside>
       </div>
+      {formulaPop && (
+        <FormulaWindow
+          pop={formulaPop}
+          onClose={() => setFormulaPop(null)}
+          onJump={() => {
+            openMetric(formulaPop.id);
+            setFormulaPop(null);
+          }}
+        />
+      )}
       {sourcePop && (
         <SourceWindow pop={sourcePop} onChange={setSourcePop} onClose={() => setSourcePop(null)} />
       )}
+    </div>
+  );
+}
+
+function FormulaWindow({
+  pop,
+  onClose,
+  onJump,
+}: {
+  pop: { name: string; formula: string; worked: string; value: string; unit: string; basis: string; x: number; y: number };
+  onClose: () => void;
+  onJump: () => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/35 p-4"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={ref}
+        className="w-[min(560px,calc(100vw-32px))] border border-[#2c3b4e] bg-white text-[#243044] shadow-lg"
+      >
+        <div className="flex items-center justify-between gap-2 bg-[#2c3b4e] px-3 py-1.5 text-[13px] text-white">
+          <b className="min-w-0 truncate">{pop.name}</b>
+          <button type="button" className="shrink-0 underline" onClick={onClose}>
+            關閉
+          </button>
+        </div>
+        <div className="px-4 py-3 text-[13px] leading-6">
+          <p className="text-[#555]">{pop.formula}</p>
+          <p className="mt-2 break-words text-[20px] leading-8 text-[#1b3a4b]">{pop.worked}</p>
+          <p className="mt-3 border-t border-[#ddd] pt-2 text-[16px]">
+            <b>
+              {pop.value} {pop.unit}
+            </b>
+            <span className="ml-2 text-[12px] text-[#666]">{pop.basis}</span>
+          </p>
+          <button type="button" className="mt-2 text-[12px] text-[#335577] underline" onClick={onJump}>
+            跳到對應欄位
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

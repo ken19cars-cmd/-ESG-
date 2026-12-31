@@ -1,7 +1,8 @@
 import { sessionCookie, signSession, verifyPassword } from "@/lib/auth";
-import { findMember, isPaid, publicMember } from "@/lib/members";
+import { ensureMembersReady, findMember, isPaid, publicMember } from "@/lib/members";
 
 export async function POST(req: Request) {
+  await ensureMembersReady();
   const body = (await req.json().catch(() => null)) as { username?: string; password?: string } | null;
   const username = body?.username?.trim() ?? "";
   const password = body?.password ?? "";

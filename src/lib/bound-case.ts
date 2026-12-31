@@ -98,7 +98,7 @@ export function resolveBoundCase(username: string, cookie: BoundCookie | null): 
   return parseBoundCase(cookie);
 }
 
-export function setBoundCase(username: string, bound: BoundCase) {
+export async function setBoundCase(username: string, bound: BoundCase) {
   const member = findMember(username);
   if (!member) throw Object.assign(new Error("請先登入。"), { status: 401 });
   const current = getBoundCases(username);
@@ -127,7 +127,7 @@ export function setBoundCase(username: string, bound: BoundCase) {
         boundCases: current,
       };
       members[memberIndex] = next;
-      saveMembers(members);
+      await saveMembers(members);
     }
   } catch {
     /* MEMBERS_JSON 環境無法回寫會員檔。 */
@@ -135,7 +135,21 @@ export function setBoundCase(username: string, bound: BoundCase) {
   return bound;
 }
 
-export function clearBoundCase(username: string) {
+export function renameBoundUsername(from: string, to: string) {
+  if (!from || !to || from === to) return;
+  const overlay = readOverlay();
+  if (overlay[from] && !overlay[to]) {
+    overlay[to] = overlay[from];
+    delete overlay[from];
+    try {
+      writeOverlay(overlay);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+export async function clearBoundCase(username: string) {
   const overlay = readOverlay();
   overlay[username] = { cleared: true, at: Date.now() };
   try {
@@ -149,7 +163,7 @@ export function clearBoundCase(username: string) {
     if (index >= 0) {
       const { boundCase: _one, boundCases: _many, ...rest } = members[index];
       members[index] = rest;
-      saveMembers(members);
+      await saveMembers(members);
     }
   } catch {
     /* ignore */

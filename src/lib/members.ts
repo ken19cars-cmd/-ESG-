@@ -1,5 +1,10 @@
-import { readFileSync, writeFileSync } from "fs";
-import path from "path";
+import {
+  defaultPermissions,
+  normalizePermissions,
+  planLabel,
+  type MemberPermissions,
+} from "@/lib/permissions";
+import { currentMemberStore, hydrateMemberStore, saveMembersAndCredentials, saveMembersToStore } from "@/lib/member-store";
 
 export type Member = {
   username: string;
@@ -11,6 +16,7 @@ export type Member = {
   paidUntil: string;
   displayName?: string;
   companyQuota?: number;
+  permissions?: MemberPermissions;
   boundCase?: {
     client: string;
     industry: string;
@@ -31,20 +37,12 @@ export function memberQuota(member: Pick<Member, "role" | "companyQuota">) {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 1;
 }
 
-const file = path.join(process.cwd(), "data", "members.json");
-
-function fromEnv(): Member[] | null {
-  const raw = process.env.MEMBERS_JSON;
-  if (!raw) return null;
-  const parsed = JSON.parse(raw) as Member[];
-  return Array.isArray(parsed) ? parsed : null;
+export async function ensureMembersReady() {
+  await hydrateMemberStore();
 }
 
 export function listMembers(): Member[] {
-  const env = fromEnv();
-  if (env) return env;
-  const parsed = JSON.parse(readFileSync(file, "utf8")) as Member[];
-  return Array.isArray(parsed) ? parsed : [];
+  return currentMemberStore().members;
 }
 
 export function findMember(username: string) {
@@ -57,11 +55,30 @@ export function isPaid(member: Pick<Member, "plan" | "paidUntil">) {
   return member.paidUntil >= today;
 }
 
-export function saveMembers(members: Member[]) {
-  if (process.env.MEMBERS_JSON) {
-    throw new Error("此環境的會員名單由 MEMBERS_JSON 提供，請改環境變數後重新部署。");
-  }
-  writeFileSync(file, JSON.stringify(members, null, 2), "utf8");
+export function resolvePermissions(member: Pick<Member, "role" | "plan" | "paidUntil" | "permissions">): MemberPermissions {
+  if (member.role === "admin") return defaultPermissions("paid", true);
+  const fallback = defaultPermissions(member.plan, isPaid(member));
+  if (!member.permissions) return fallback;
+  return normalizePermissions(member.permissions, fallback);
+}
+
+export function hasPermission(
+  member: Pick<Member, "role" | "plan" | "paidUntil" | "permissions">,
+  key: keyof MemberPermissions,
+) {
+  return resolvePermissions(member)[key];
+}
+
+export async function saveMembers(members: Member[]) {
+  await saveMembersToStore(members);
+}
+
+export async function saveMembersWithCredentials(members: Member[], credentials: Record<string, string>) {
+  await saveMembersAndCredentials(members, credentials);
+}
+
+export function listIssuedPasswords() {
+  return { ...currentMemberStore().credentials };
 }
 
 export function publicMember(member: Member) {
@@ -71,8 +88,10 @@ export function publicMember(member: Member) {
     taxId: member.taxId,
     role: member.role,
     plan: member.plan,
+    planLabel: planLabel(member.plan, member.role),
     paidUntil: member.paidUntil,
     paid: isPaid(member),
+    permissions: resolvePermissions(member),
     displayName: member.displayName || "",
     companyQuota: memberQuota(member),
     boundClient: member.boundCase?.client || member.boundCases?.[0]?.client || "",

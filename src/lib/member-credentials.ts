@@ -1,7 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "fs";
-import path from "path";
-
-const file = path.join(process.cwd(), "data", "member-credentials.json");
+import { currentMemberStore, saveCredentialsToStore } from "@/lib/member-store";
 
 const DEMO_PASSWORDS: Record<string, string> = {
   admin: "HxAdmin-2026",
@@ -9,30 +6,20 @@ const DEMO_PASSWORDS: Record<string, string> = {
   "firm-paid": "Report-2026",
 };
 
-function readStore(): Record<string, string> {
-  try {
-    const parsed = JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
-    return parsed && typeof parsed === "object" ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeStore(store: Record<string, string>) {
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, JSON.stringify(store, null, 2), "utf8");
-}
-
 export function getIssuedPassword(username: string) {
-  return readStore()[username] || DEMO_PASSWORDS[username] || "";
+  return currentMemberStore().credentials[username] || DEMO_PASSWORDS[username] || "";
 }
 
-export function setIssuedPassword(username: string, password: string) {
-  const store = readStore();
-  store[username] = password;
-  try {
-    writeStore(store);
-  } catch {
-    /* Vercel 唯讀時僅本次同步使用明文，不落檔。 */
-  }
+export async function setIssuedPassword(username: string, password: string) {
+  const credentials = { ...currentMemberStore().credentials, [username]: password };
+  await saveCredentialsToStore(credentials);
+}
+
+export async function renameIssuedPassword(from: string, to: string) {
+  if (!from || !to || from === to) return;
+  const credentials = { ...currentMemberStore().credentials };
+  const password = credentials[from] || DEMO_PASSWORDS[from] || "";
+  if (password) credentials[to] = password;
+  delete credentials[from];
+  await saveCredentialsToStore(credentials);
 }
